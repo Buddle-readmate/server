@@ -1,6 +1,7 @@
 package com.readmate.buddle.domain.auth.controller;
 
 import static com.readmate.buddle.domain.user.entity.SocialProvider.GOOGLE;
+import static com.readmate.buddle.domain.user.entity.SocialProvider.KAKAO;
 
 import com.readmate.buddle.domain.auth.converter.AuthConverter;
 import com.readmate.buddle.domain.auth.dto.request.SocialLoginRequest;
@@ -44,6 +45,18 @@ public class AuthController {
       @RequestBody @Valid SocialLoginRequest request, HttpServletResponse response) {
     String authorizationCode = request.code();
     LoginResult loginResult = authService.login(GOOGLE, authorizationCode);
+    RefreshToken refreshToken = loginResult.refreshToken();
+    tokenCookieManager.addRefreshTokenCookie(response, refreshToken);
+    LoginResponse loginResponse = AuthConverter.toLoginResponse(loginResult);
+    return ApiResponse.success(loginResponse);
+  }
+
+  @Operation(summary = "카카오 로그인", description = "프론트가 카카오에서 받은 인가 코드로 로그인합니다.")
+  @PostMapping("/login/kakao")
+  public ApiResponse<LoginResponse> loginWithKakao(
+      @RequestBody @Valid SocialLoginRequest request, HttpServletResponse response) {
+    String authorizationCode = request.code();
+    LoginResult loginResult = authService.login(KAKAO, authorizationCode);
     RefreshToken refreshToken = loginResult.refreshToken();
     tokenCookieManager.addRefreshTokenCookie(response, refreshToken);
     LoginResponse loginResponse = AuthConverter.toLoginResponse(loginResult);
