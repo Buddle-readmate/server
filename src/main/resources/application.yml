@@ -4,6 +4,7 @@ spring:
     include:
       - jwt
       - oauth
+      - book
 
 server:
   port: 8080
