@@ -54,7 +54,6 @@ class BookApiRealCallTest {
         BookConverter.toPageCountResponse(isbn, client.findByIsbn(isbn));
 
     assertThat(result.isbn()).isEqualTo(isbn);
-    System.out.println("[국중도] ISBN " + isbn + " 쪽수 = " + result.totalPage());
   }
 
   private static String firstIsbnFromKakao() {
