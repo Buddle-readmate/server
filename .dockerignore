@@ -1,0 +1,24 @@
+# 빌드 산출물·캐시 (이미지 안에서 다시 빌드한다)
+build/
+.gradle/
+out/
+bin/
+
+# IDE·OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Git·CI
+.git/
+.github/
+
+# 시크릿: 로컬에 있어도 이미지에 절대 넣지 않는다
+src/main/resources/application-*.yml
+.env
+.env.*
+
+# 도커 설정 파일 자체
+Dockerfile
+docker-compose*.yml

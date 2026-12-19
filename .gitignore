@@ -35,3 +35,11 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### YML file ###
+src/main/resources/application-*.yml
+### macOS ###
+.DS_Store
+
+### env ###
+.env

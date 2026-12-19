@@ -4,9 +4,9 @@ import org.springframework.http.HttpStatus;
 
 public interface ErrorCode {
 
-    String name();
+  String name();
 
-    HttpStatus status();
+  HttpStatus status();
 
-    String message();
+  String message();
 }
