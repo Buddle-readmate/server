@@ -9,8 +9,7 @@ import com.readmate.buddle.domain.room.repository.RoomMemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
+import java.security.SecureRandom;
 
 @Service
 @RequiredArgsConstructor
@@ -18,6 +17,13 @@ public class RoomService {
 
     private final RoomRepository roomRepository;
     private final RoomMemberRepository roomMemberRepository;
+
+    private static final String INVITE_CODE_CHARACTERS =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+    private static final int INVITE_CODE_LENGTH = 6;
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Transactional
     public CreateRoomResponse createRoom(
@@ -55,9 +61,15 @@ public class RoomService {
         String inviteCode;
 
         do {
-            inviteCode = UUID.randomUUID()
-                    .toString()
-                    .substring(0, 8);
+            StringBuilder code = new StringBuilder();
+
+            for (int i = 0; i < INVITE_CODE_LENGTH; i++) {
+                int index = RANDOM.nextInt(INVITE_CODE_CHARACTERS.length());
+                code.append(INVITE_CODE_CHARACTERS.charAt(index));
+            }
+
+            inviteCode = code.toString();
+
         } while (roomRepository.existsByInviteCode(inviteCode));
 
         return inviteCode;
