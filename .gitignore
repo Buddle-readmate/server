@@ -38,3 +38,8 @@ out/
 
 ### YML file ###
 src/main/resources/application-*.yml
+### macOS ###
+.DS_Store
+
+### env ###
+.env
