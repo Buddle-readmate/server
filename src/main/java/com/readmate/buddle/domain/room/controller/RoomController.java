@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import com.readmate.buddle.domain.user.entity.UserId;
+import com.readmate.buddle.global.security.resolver.LoginUser;
 
 @RestController
 @RequestMapping("/rooms")
@@ -26,11 +28,11 @@ public class RoomController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CreateRoomResponse> createRoom(
-            @RequestBody @Valid CreateRoomRequest request) {
-
-        Long userId = 1L; // TODO: 인증 코드 병합 후 제거
-
-        CreateRoomResponse response = roomService.createRoom(userId, request);
+            @LoginUser UserId userId,
+            @RequestBody @Valid CreateRoomRequest request
+    ) {
+        CreateRoomResponse response =
+                roomService.createRoom(userId.value(), request);
 
         return ApiResponse.success(HttpStatus.CREATED, response);
     }
