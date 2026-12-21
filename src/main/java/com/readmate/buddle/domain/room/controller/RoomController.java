@@ -15,6 +15,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import com.readmate.buddle.domain.user.entity.UserId;
 import com.readmate.buddle.global.security.resolver.LoginUser;
+import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
+import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
 
 @RestController
 @RequestMapping("/rooms")
@@ -33,6 +35,22 @@ public class RoomController {
     ) {
         CreateRoomResponse response =
                 roomService.createRoom(userId.value(), request);
+
+        return ApiResponse.success(HttpStatus.CREATED, response);
+    }
+
+    @Operation(
+            summary = "교환독서방 참여",
+            description = "초대코드와 비밀번호를 통해 교환독서방에 참여합니다."
+    )
+    @PostMapping("/join")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<JoinRoomResponse> joinRoom(
+            @LoginUser UserId userId,
+            @RequestBody @Valid JoinRoomRequest request
+    ) {
+        JoinRoomResponse response =
+                roomService.joinRoom(userId.value(), request);
 
         return ApiResponse.success(HttpStatus.CREATED, response);
     }

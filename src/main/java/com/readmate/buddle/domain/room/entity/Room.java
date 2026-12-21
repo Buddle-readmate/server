@@ -79,4 +79,12 @@ public class Room extends BaseEntity {
                 password,
                 dailyGoalPage);
     }
+
+    public boolean matchesPassword(String password) {
+        return this.password.equals(password);
+    }
+
+    public boolean isEnded() {
+        return this.roomsEnd;
+    }
 }
