@@ -64,9 +64,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # 서버에는 운영용 설정 파일을 미리 둔다 (deploy/README.md 참고)
-      #   /home/ubuntu/buddle/config/application-dev.yml, -jwt, -oauth, -book
-      # 컨테이너는 host 네트워크로 띄워 Nginx(→8080), Redis(localhost:6379)에 바로 붙는다
+      # 노션 "서버 인프라 및 배포 환경" 6번 기준
+      # - 기존 Docker 네트워크 readmate-network에 붙어 Redis 컨테이너(redis:6379)에 접속
+      # - 8080은 127.0.0.1에만 열고 외부 요청은 호스트의 Nginx가 넘겨준다
+      # - DB·Redis·JWT·OAuth 등 민감 정보는 서버의 환경변수 파일로 주입 (deploy/server.env.example 참고)
       - name: EC2 배포
         uses: appleboy/ssh-action@v1.2.0
         env:
@@ -82,30 +83,31 @@ jobs:
           script_stop: true
           script: |
             set -e
-            CONFIG_DIR="$HOME/buddle/config"
-            test -f "$CONFIG_DIR/application-dev.yml" || { echo "설정 파일 없음: $CONFIG_DIR"; exit 1; }
+            ENV_FILE="$HOME/readmate/server/.env"
+            NETWORK=readmate-network
+            test -f "$ENV_FILE" || { echo "환경변수 파일 없음: $ENV_FILE"; exit 1; }
+            sudo docker network inspect "$NETWORK" > /dev/null || { echo "Docker 네트워크 없음: $NETWORK"; exit 1; }
 
-            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-            docker pull "$IMAGE_TAG"
+            echo "$DOCKERHUB_TOKEN" | sudo docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            sudo docker pull "$IMAGE_TAG"
 
-            docker rm -f "$CONTAINER" 2>/dev/null || true
-            docker run -d --name "$CONTAINER" \
+            sudo docker rm -f "$CONTAINER" 2>/dev/null || true
+            sudo docker run -d --name "$CONTAINER" \
               --restart unless-stopped \
-              --network host \
-              -e SPRING_PROFILES_ACTIVE=dev \
-              -e SPRING_CONFIG_ADDITIONAL_LOCATION=file:/config/ \
-              -v "$CONFIG_DIR":/config:ro \
+              --network "$NETWORK" \
+              -p 127.0.0.1:8080:8080 \
+              --env-file "$ENV_FILE" \
               "$IMAGE_TAG"
 
             # 서버가 응답할 때까지 최대 90초 대기 (인증이 필요해서 401이 와도 정상 기동)
             for i in $(seq 1 30); do
-              code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+              code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ || true)
               if [ "$code" != "000" ]; then echo "기동 확인 (HTTP $code)"; break; fi
               sleep 3
             done
             if [ "$code" = "000" ]; then
-              echo "서버가 응답하지 않습니다. 최근 로그:"; docker logs --tail 80 "$CONTAINER"; exit 1
+              echo "서버가 응답하지 않습니다. 최근 로그:"; sudo docker logs --tail 80 "$CONTAINER"; exit 1
             fi
 
-            docker logout
-            docker image prune -f
+            sudo docker logout
+            sudo docker image prune -f
