@@ -10,6 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
+import com.readmate.buddle.domain.room.dto.response.RoomEndResponse;
+import com.readmate.buddle.domain.room.exception.RoomErrorCode;
+import com.readmate.buddle.global.exception.BusinessException;
 
 @Service
 @RequiredArgsConstructor
@@ -73,5 +76,28 @@ public class RoomService {
         } while (roomRepository.existsByInviteCode(inviteCode));
 
         return inviteCode;
+    }
+
+    @Transactional
+    public RoomEndResponse endRoom(Long userId, Long roomId) {
+
+        Room room = roomRepository.findByIdForUpdate(roomId)
+                .orElseThrow(() ->
+                        new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
+
+        if (!room.isOwner(userId)) {
+            throw new BusinessException(RoomErrorCode.ROOM_ACCESS_DENIED);
+        }
+
+        if (room.isEnded()) {
+            throw new BusinessException(RoomErrorCode.ROOM_ALREADY_ENDED);
+        }
+
+        room.end();
+
+        return new RoomEndResponse(
+                room.getId(),
+                room.isEnded()
+        );
     }
 }

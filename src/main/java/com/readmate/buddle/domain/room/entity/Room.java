@@ -79,4 +79,16 @@ public class Room extends BaseEntity {
                 password,
                 dailyGoalPage);
     }
+
+    public boolean isOwner(Long userId) {
+        return this.userId != null && this.userId.equals(userId);
+    }
+
+    public boolean isEnded() {
+        return this.roomsEnd;
+    }
+
+    public void end() {
+        this.roomsEnd = true;
+    }
 }
