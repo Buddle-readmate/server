@@ -1,0 +1,111 @@
+name: CD
+
+# develop에 머지되고 CI(빌드·테스트)가 통과하면 EC2에 배포한다.
+# 필요하면 Actions 탭에서 수동으로도 실행할 수 있다.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+# 배포는 한 번에 하나씩, 진행 중인 배포는 끊지 않는다
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/buddle-server
+  CONTAINER: buddle-server
+
+jobs:
+  deploy:
+    name: 이미지 빌드 · EC2 배포
+    # CI가 develop push로 돌아서 성공했을 때만 (PR에서 돈 CI는 제외)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 코드 받기 (CI가 검사한 커밋)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: 이미지 태그 정하기
+        id: tag
+        run: echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Docker Hub 로그인
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Buildx 설정
+        uses: docker/setup-buildx-action@v3
+
+      # EC2(Ubuntu)는 x86_64 기준. ARM(t4g 등) 인스턴스면 platforms를 linux/arm64로 바꾼다
+      - name: 이미지 빌드 · push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 서버에는 운영용 설정 파일을 미리 둔다 (deploy/README.md 참고)
+      #   /home/ubuntu/buddle/config/application-dev.yml, -jwt, -oauth, -book
+      # 컨테이너는 host 네트워크로 띄워 Nginx(→8080), Redis(localhost:6379)에 바로 붙는다
+      - name: EC2 배포
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE_TAG: ${{ env.IMAGE }}:${{ steps.tag.outputs.sha }}
+          CONTAINER: ${{ env.CONTAINER }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_KEY }}
+          envs: IMAGE_TAG,CONTAINER,DOCKERHUB_USERNAME,DOCKERHUB_TOKEN
+          script_stop: true
+          script: |
+            set -e
+            CONFIG_DIR="$HOME/buddle/config"
+            test -f "$CONFIG_DIR/application-dev.yml" || { echo "설정 파일 없음: $CONFIG_DIR"; exit 1; }
+
+            echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            docker pull "$IMAGE_TAG"
+
+            docker rm -f "$CONTAINER" 2>/dev/null || true
+            docker run -d --name "$CONTAINER" \
+              --restart unless-stopped \
+              --network host \
+              -e SPRING_PROFILES_ACTIVE=dev \
+              -e SPRING_CONFIG_ADDITIONAL_LOCATION=file:/config/ \
+              -v "$CONFIG_DIR":/config:ro \
+              "$IMAGE_TAG"
+
+            # 서버가 응답할 때까지 최대 90초 대기 (인증이 필요해서 401이 와도 정상 기동)
+            for i in $(seq 1 30); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+              if [ "$code" != "000" ]; then echo "기동 확인 (HTTP $code)"; break; fi
+              sleep 3
+            done
+            if [ "$code" = "000" ]; then
+              echo "서버가 응답하지 않습니다. 최근 로그:"; docker logs --tail 80 "$CONTAINER"; exit 1
+            fi
+
+            docker logout
+            docker image prune -f
