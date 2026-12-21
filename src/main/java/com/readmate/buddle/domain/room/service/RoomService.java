@@ -10,6 +10,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
+import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
+import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
+import com.readmate.buddle.domain.room.exception.RoomErrorCode;
+import com.readmate.buddle.global.exception.BusinessException;
+
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +30,8 @@ public class RoomService {
     private static final int INVITE_CODE_LENGTH = 6;
 
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    private static final int MAX_ROOM_MEMBERS = 6;
 
     @Transactional
     public CreateRoomResponse createRoom(
@@ -73,5 +81,46 @@ public class RoomService {
         } while (roomRepository.existsByInviteCode(inviteCode));
 
         return inviteCode;
+    }
+
+    @Transactional
+    public JoinRoomResponse joinRoom(
+            Long userId,
+            JoinRoomRequest request) {
+
+        String inviteCode = request.inviteCode()
+                .toUpperCase(Locale.ROOT);
+
+        Room room = roomRepository.findByInviteCode(inviteCode)
+                .orElseThrow(() ->
+                        new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
+
+        if (!room.matchesPassword(request.password())) {
+            throw new BusinessException(
+                    RoomErrorCode.ROOM_INVALID_PASSWORD);
+        }
+
+        if (room.isEnded()) {
+            throw new BusinessException(
+                    RoomErrorCode.ROOM_ALREADY_ENDED);
+        }
+
+        Long roomId = room.getId();
+
+        if (roomMemberRepository.existsByRoomIdAndUserId(roomId, userId)) {
+            throw new BusinessException(
+                    RoomErrorCode.ROOM_ALREADY_MEMBER);
+        }
+
+        if (roomMemberRepository.countByRoomId(roomId) >= MAX_ROOM_MEMBERS) {
+            throw new BusinessException(
+                    RoomErrorCode.ROOM_FULL);
+        }
+
+        RoomMember roomMember = RoomMember.join(roomId, userId);
+
+        roomMemberRepository.save(roomMember);
+
+        return new JoinRoomResponse(roomId);
     }
 }
