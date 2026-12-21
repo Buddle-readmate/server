@@ -1,9 +1,16 @@
 package com.readmate.buddle.domain.room.repository;
 
 import com.readmate.buddle.domain.room.entity.Room;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+
+import java.util.Optional;
 
 public interface RoomRepository extends JpaRepository<Room, Long> {
 
     boolean existsByInviteCode(String inviteCode);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Room> findByInviteCode(String inviteCode);
 }
