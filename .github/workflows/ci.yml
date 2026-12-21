@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+# 같은 브랜치에 새 커밋이 올라오면 이전 실행은 취소한다
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 빌드 · 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # 테스트(@SpringBootTest)가 MySQL·Redis에 붙으므로 CI 안에서 띄운다 (로컬 docker-compose와 같은 버전)
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-password
+          MYSQL_DATABASE: buddle
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: 코드 받기
+        uses: actions/checkout@v4
+
+      - name: Java 17 설치
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 설정 (캐시)
+        uses: gradle/actions/setup-gradle@v4
+
+      # 설정 yml은 Git에 없으므로 CI 전용 값으로 만든다.
+      # 테스트는 외부 서비스(구글·카카오·책 API)를 실제로 호출하지 않으므로 진짜 키가 필요 없다.
+      # 진짜 키는 CD(서버 배포)에서만 쓴다.
+      # 아래 값은 모두 CI 전용 가짜 값이다. 운영 서버(CD)에서 재사용하지 말 것.
+      - name: CI용 설정 파일 만들기
+        run: |
+          cd src/main/resources
+
+          cat > application-local.yml <<'EOF'
+          spring:
+            datasource:
+              driver-class-name: com.mysql.cj.jdbc.Driver
+              url: jdbc:mysql://localhost:3306/buddle
+              username: root
+              password: ci-password
+            jpa:
+              open-in-view: false
+              hibernate:
+                ddl-auto: update
+              properties:
+                hibernate:
+                  default_batch_fetch_size: 100
+            data:
+              redis:
+                host: localhost
+                port: 6379
+          cors:
+            allowed-origins: http://localhost:3000
+          EOF
+
+          cat > application-jwt.yml <<'EOF'
+          jwt:
+            secret-key: ci-only-jwt-secret-key-not-used-anywhere-else-0000
+            access-token-expiration: 1h
+            refresh-token-expiration: 7d
+            refresh-cookie-name: refreshToken
+          EOF
+
+          cat > application-oauth.yml <<'EOF'
+          oauth:
+            google:
+              client-id: ci-dummy
+              client-secret: ci-dummy
+              redirect-uri: http://localhost:3000/oauth/google/callback
+            kakao:
+              client-id: ci-dummy
+              client-secret: ci-dummy
+              redirect-uri: http://localhost:3000/oauth/kakao/callback
+          EOF
+
+          # 키를 비워두면 실제 외부 API 호출 테스트는 자동으로 건너뛴다
+          cat > application-book.yml <<'EOF'
+          book-api:
+            kakao:
+              key: ""
+            nl:
+              key: ""
+          EOF
+
+      - name: 빌드 · 테스트
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: 테스트 결과 업로드 (실패 시)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: build/reports/tests/test
+          retention-days: 7
