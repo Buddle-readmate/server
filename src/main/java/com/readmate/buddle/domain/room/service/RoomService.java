@@ -1,45 +1,47 @@
 package com.readmate.buddle.domain.room.service;
 
+import com.readmate.buddle.domain.book.entity.Book;
+import com.readmate.buddle.domain.book.service.BookService;
 import com.readmate.buddle.domain.room.dto.request.CreateRoomRequest;
+import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
 import com.readmate.buddle.domain.room.dto.response.CreateRoomResponse;
+import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomMemberResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
 import com.readmate.buddle.domain.room.entity.Room;
 import com.readmate.buddle.domain.room.entity.RoomMember;
-import com.readmate.buddle.domain.room.repository.RoomRepository;
+import com.readmate.buddle.domain.room.exception.RoomErrorCode;
 import com.readmate.buddle.domain.room.repository.RoomMemberRepository;
+import com.readmate.buddle.domain.room.repository.RoomRepository;
+import com.readmate.buddle.domain.shelf.service.ShelfService;
+import com.readmate.buddle.domain.user.repository.UserRepository;
+import com.readmate.buddle.global.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.security.SecureRandom;
-import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
-import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
-import com.readmate.buddle.domain.room.exception.RoomErrorCode;
-import com.readmate.buddle.global.exception.BusinessException;
-import com.readmate.buddle.domain.shelf.service.ShelfService;
-import com.readmate.buddle.domain.book.service.BookService;
-import com.readmate.buddle.domain.book.entity.Book;
 
-import java.util.Locale;
+import java.security.SecureRandom;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class RoomService {
 
+    private static final String INVITE_CODE_CHARACTERS =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final int INVITE_CODE_LENGTH = 6;
+    private static final int MAX_ROOM_MEMBERS = 6;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final RoomRepository roomRepository;
     private final RoomMemberRepository roomMemberRepository;
     private final ShelfService shelfService;
     private final BookService bookService;
+    private final UserRepository userRepository;
 
-    private static final String INVITE_CODE_CHARACTERS =
-            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-    private static final int INVITE_CODE_LENGTH = 6;
-
-    private static final SecureRandom RANDOM = new SecureRandom();
-
-    private static final int MAX_ROOM_MEMBERS = 6;
-
+    // 교환독서방 생성
     @Transactional
     public CreateRoomResponse createRoom(
             Long userId,
@@ -75,24 +77,7 @@ public class RoomService {
         );
     }
 
-    private String generateInviteCode() {
-        String inviteCode;
-
-        do {
-            StringBuilder code = new StringBuilder();
-
-            for (int i = 0; i < INVITE_CODE_LENGTH; i++) {
-                int index = RANDOM.nextInt(INVITE_CODE_CHARACTERS.length());
-                code.append(INVITE_CODE_CHARACTERS.charAt(index));
-            }
-
-            inviteCode = code.toString();
-
-        } while (roomRepository.existsByInviteCode(inviteCode));
-
-        return inviteCode;
-    }
-
+    // 교환독서방 참여
     @Transactional
     public JoinRoomResponse joinRoom(
             Long userId,
@@ -149,6 +134,64 @@ public class RoomService {
         return new JoinRoomResponse(roomId);
     }
 
+    // 교환독서방 설정 조회
+    @Transactional(readOnly = true)
+    public RoomSettingsResponse getRoomSettings(Long userId, Long roomId) {
+
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() ->
+                        new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
+
+        if (!room.isOwner(userId)) {
+            throw new BusinessException(RoomErrorCode.ROOM_ACCESS_DENIED);
+        }
+
+        if (room.isEnded()) {
+            throw new BusinessException(RoomErrorCode.ROOM_ALREADY_ENDED);
+        }
+
+        List<Long> userIds =
+                roomMemberRepository.findUserIdsByRoomId(roomId);
+
+        List<RoomMemberResponse> members = userRepository.findAllById(userIds)
+                .stream()
+                .map(user -> new RoomMemberResponse(
+                        user.toUserId().value(),
+                        user.getNickname(),
+                        user.getProfileImage(),
+                        room.isOwner(user.toUserId().value())
+                ))
+                .toList();
+
+        return new RoomSettingsResponse(
+                room.getId(),
+                room.getName(),
+                room.getInviteCode(),
+                room.getPassword(),
+                members
+        );
+    }
+
+    // 중복되지 않는 초대코드 생성
+    private String generateInviteCode() {
+        String inviteCode;
+
+        do {
+            StringBuilder code = new StringBuilder();
+
+            for (int i = 0; i < INVITE_CODE_LENGTH; i++) {
+                int index = RANDOM.nextInt(INVITE_CODE_CHARACTERS.length());
+                code.append(INVITE_CODE_CHARACTERS.charAt(index));
+            }
+
+            inviteCode = code.toString();
+
+        } while (roomRepository.existsByInviteCode(inviteCode));
+
+        return inviteCode;
+    }
+
+    // 교환독서방 전체 진행률 계산
     private int getRoomProgress(Room room) {
         List<Long> userIds =
                 roomMemberRepository.findUserIdsByRoomId(room.getId());
