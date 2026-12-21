@@ -10,6 +10,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
+import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomMemberResponse;
+import com.readmate.buddle.domain.room.exception.RoomErrorCode;
+import com.readmate.buddle.domain.user.repository.UserRepository;
+import com.readmate.buddle.global.exception.BusinessException;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +31,8 @@ public class RoomService {
     private static final int INVITE_CODE_LENGTH = 6;
 
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final UserRepository userRepository;
 
     @Transactional
     public CreateRoomResponse createRoom(
@@ -73,5 +82,42 @@ public class RoomService {
         } while (roomRepository.existsByInviteCode(inviteCode));
 
         return inviteCode;
+    }
+
+    @Transactional(readOnly = true)
+    public RoomSettingsResponse getRoomSettings(Long userId, Long roomId) {
+
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() ->
+                        new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
+
+        if (!room.isOwner(userId)) {
+            throw new BusinessException(RoomErrorCode.ROOM_ACCESS_DENIED);
+        }
+
+        if (room.isEnded()) {
+            throw new BusinessException(RoomErrorCode.ROOM_ALREADY_ENDED);
+        }
+
+        List<Long> userIds =
+                roomMemberRepository.findUserIdsByRoomId(roomId);
+
+        List<RoomMemberResponse> members = userRepository.findAllById(userIds)
+                .stream()
+                .map(user -> new RoomMemberResponse(
+                        user.toUserId().value(),
+                        user.getNickname(),
+                        user.getProfileImage(),
+                        room.isOwner(user.toUserId().value())
+                ))
+                .toList();
+
+        return new RoomSettingsResponse(
+                room.getId(),
+                room.getName(),
+                room.getInviteCode(),
+                room.getPassword(),
+                members
+        );
     }
 }

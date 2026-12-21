@@ -15,6 +15,9 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import com.readmate.buddle.domain.user.entity.UserId;
 import com.readmate.buddle.global.security.resolver.LoginUser;
+import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/rooms")
@@ -35,5 +38,17 @@ public class RoomController {
                 roomService.createRoom(userId.value(), request);
 
         return ApiResponse.success(HttpStatus.CREATED, response);
+    }
+
+    @Operation(summary = "교환독서방 설정 조회")
+    @GetMapping("/{roomId}/settings")
+    public ApiResponse<RoomSettingsResponse> getRoomSettings(
+            @LoginUser UserId userId,
+            @PathVariable Long roomId) {
+
+        RoomSettingsResponse response =
+                roomService.getRoomSettings(userId.value(), roomId);
+
+        return ApiResponse.success(HttpStatus.OK, response);
     }
 }
