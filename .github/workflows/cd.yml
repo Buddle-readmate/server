@@ -67,7 +67,7 @@ jobs:
       # 노션 "서버 인프라 및 배포 환경" 6번 기준
       # - 기존 Docker 네트워크 readmate-network에 붙어 Redis 컨테이너(redis:6379)에 접속
       # - 8080은 127.0.0.1에만 열고 외부 요청은 호스트의 Nginx가 넘겨준다
-      # - DB·Redis·JWT·OAuth 등 민감 정보는 서버의 환경변수 파일로 주입 (deploy/server.env.example 참고)
+      # - DB·Redis·JWT·OAuth 등 민감 정보는 서버의 환경변수 파일로 주입 (~/readmate/server/.env)
       - name: EC2 배포
         uses: appleboy/ssh-action@v1.2.0
         env:
