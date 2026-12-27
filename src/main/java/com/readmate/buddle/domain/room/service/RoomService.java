@@ -93,7 +93,7 @@ public class RoomService {
 
         Room room = roomRepository.findByInviteCode(inviteCode)
                 .orElseThrow(() ->
-                        new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
+                        new BusinessException(RoomErrorCode.ROOM_INVALID_INVITE_CODE));
 
         if (!room.matchesPassword(request.password())) {
             throw new BusinessException(
