@@ -14,6 +14,7 @@ import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
 import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
 import com.readmate.buddle.domain.room.exception.RoomErrorCode;
 import com.readmate.buddle.global.exception.BusinessException;
+import com.readmate.buddle.domain.shelf.service.ShelfService;
 
 import java.util.Locale;
 
@@ -23,6 +24,7 @@ public class RoomService {
 
     private final RoomRepository roomRepository;
     private final RoomMemberRepository roomMemberRepository;
+    private final ShelfService shelfService;
 
     private static final String INVITE_CODE_CHARACTERS =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -118,8 +120,13 @@ public class RoomService {
         }
 
         RoomMember roomMember = RoomMember.join(roomId, userId);
-
         roomMemberRepository.save(roomMember);
+
+        shelfService.addBookIfAbsent(
+                userId,
+                room.getBookId(),
+                room.getTotalPage()
+        );
 
         return new JoinRoomResponse(roomId);
     }

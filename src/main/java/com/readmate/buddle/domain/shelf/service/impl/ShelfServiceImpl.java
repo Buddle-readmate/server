@@ -139,4 +139,26 @@ public class ShelfServiceImpl implements ShelfService {
   private LocalDate today() {
     return LocalDate.now(SEOUL);
   }
+
+  @Override
+  @Transactional
+  public void addBookIfAbsent(Long userId, Long bookId, int totalPage) {
+    validateTotalPage(totalPage);
+
+    if (userBookRepository.existsByUserIdAndBookId(userId, bookId)) {
+      return;
+    }
+
+    Book book = bookService.getBookById(bookId);
+
+    UserBook userBook = UserBook.create(
+            userId,
+            book,
+            ReadingStatus.READING,
+            totalPage,
+            today()
+    );
+
+    saveUnique(userBook);
+  }
 }

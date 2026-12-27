@@ -21,6 +21,7 @@ public class Room extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Getter
     @Column(name = "book_id", nullable = false)
     private Long bookId;
 
@@ -30,6 +31,7 @@ public class Room extends BaseEntity {
     @Column(name = "name", nullable = false, length = 20)
     private String name;
 
+    @Getter
     @Column(name = "total_page", nullable = false)
     private int totalPage;
 
