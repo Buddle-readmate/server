@@ -176,4 +176,22 @@ public class ShelfServiceImpl implements ShelfService {
                     UserBook::getCurrentPage
             ));
   }
+
+  @Override
+  public Map<Long, Map<Long, Integer>> getCurrentPagesByBooks(List<Long> userIds, List<Long> bookIds) {
+    if (userIds.isEmpty() || bookIds.isEmpty()) {
+      return Map.of();
+    }
+
+    return userBookRepository
+            .findAllByUserIdInAndBookIdIn(userIds, bookIds)
+            .stream()
+            .collect(Collectors.groupingBy(
+                    userBook -> userBook.getBook().getId(),
+                    Collectors.toMap(
+                            UserBook::getUserId,
+                            UserBook::getCurrentPage
+                    )
+            ));
+  }
 }

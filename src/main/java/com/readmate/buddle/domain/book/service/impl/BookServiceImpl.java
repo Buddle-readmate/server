@@ -12,8 +12,13 @@ import com.readmate.buddle.domain.book.exception.BookErrorCode;
 import com.readmate.buddle.domain.book.repository.BookRepository;
 import com.readmate.buddle.domain.book.service.BookService;
 import com.readmate.buddle.global.exception.BusinessException;
+
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.regex.Pattern;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -107,5 +112,15 @@ public class BookServiceImpl implements BookService {
     return bookRepository.findById(bookId)
             .orElseThrow(() ->
                     new BusinessException(BookErrorCode.BOOK_NOT_FOUND));
+  }
+
+  @Override
+  public Map<Long, Book> getBooksByIds(List<Long> bookIds) {
+    return bookRepository.findAllById(bookIds)
+            .stream()
+            .collect(Collectors.toMap(
+                    Book::getId,
+                    Function.identity()
+            ));
   }
 }

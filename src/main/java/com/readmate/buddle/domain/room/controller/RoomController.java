@@ -21,6 +21,8 @@ import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomEndResponse;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import com.readmate.buddle.domain.room.dto.response.RoomListResponse;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
 @RequestMapping("/rooms")
@@ -79,6 +81,17 @@ public class RoomController {
 
         RoomEndResponse response =
                 roomService.endRoom(userId.value(), roomId);
+
+        return ApiResponse.success(HttpStatus.OK, response);
+    }
+
+    @Operation(summary = "교환독서방 목록 조회")
+    @GetMapping
+    public ApiResponse<RoomListResponse> getRoomList(
+            @LoginUser UserId userId
+    ) {
+        RoomListResponse response =
+                roomService.getRoomList(userId.value());
 
         return ApiResponse.success(HttpStatus.OK, response);
     }

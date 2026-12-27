@@ -40,4 +40,10 @@ public interface ShelfService {
 
   // 교환독서방 멤버별 현재 독서 쪽수 조회
   Map<Long, Integer> getCurrentPages(List<Long> userIds, Long bookId);
+
+  // 여러 도서에 대한 사용자별 현재 독서 쪽수 일괄 조회
+  Map<Long, Map<Long, Integer>> getCurrentPagesByBooks(
+          List<Long> userIds,
+          List<Long> bookIds
+  );
 }

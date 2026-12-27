@@ -19,4 +19,7 @@ public interface RoomMemberRepository extends JpaRepository<RoomMember, Long> {
             WHERE rm.roomId = :roomId
             """)
     List<Long> findUserIdsByRoomId(@Param("roomId") Long roomId);
+
+    // 여러 방의 멤버 일괄 조회
+    List<RoomMember> findAllByRoomIdIn(List<Long> roomIds);
 }
