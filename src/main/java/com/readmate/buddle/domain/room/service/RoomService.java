@@ -6,9 +6,11 @@ import com.readmate.buddle.domain.room.dto.request.CreateRoomRequest;
 import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
 import com.readmate.buddle.domain.room.dto.response.CreateRoomResponse;
 import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomDetailResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomEndResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomListItemResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomListResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomMemberProgressResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomMemberResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
 import com.readmate.buddle.domain.room.entity.Room;
@@ -17,6 +19,7 @@ import com.readmate.buddle.domain.room.exception.RoomErrorCode;
 import com.readmate.buddle.domain.room.repository.RoomMemberRepository;
 import com.readmate.buddle.domain.room.repository.RoomRepository;
 import com.readmate.buddle.domain.shelf.service.ShelfService;
+import com.readmate.buddle.domain.user.entity.User;
 import com.readmate.buddle.domain.user.repository.UserRepository;
 import com.readmate.buddle.global.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -282,6 +285,77 @@ public class RoomService {
                 .toList();
 
         return room.calculateRoomProgress(memberPages);
+    }
+
+    // 교환독서방 상세 정보 및 멤버별 독서 진도 조회
+    @Transactional(readOnly = true)
+    public RoomDetailResponse getRoomDetail(Long userId, Long roomId) {
+
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() ->
+                        new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
+
+        List<Long> userIds =
+                roomMemberRepository.findUserIdsByRoomId(roomId);
+
+        if (!userIds.contains(userId)) {
+            throw new BusinessException(RoomErrorCode.ROOM_NOT_MEMBER);
+        }
+
+        Book book = bookService.getBookById(room.getBookId());
+
+        List<User> users = userRepository.findAllById(userIds);
+
+        Map<Long, Integer> currentPages =
+                shelfService.getCurrentPages(userIds, room.getBookId());
+
+        List<RoomMemberProgressResponse> members = users.stream()
+                .map(user -> toMemberProgressResponse(
+                        user, room, currentPages))
+                .toList();
+
+        List<Integer> memberPages = userIds.stream()
+                .map(memberId -> currentPages.getOrDefault(memberId, 0))
+                .toList();
+
+        int progress = room.calculateRoomProgress(memberPages);
+
+        return new RoomDetailResponse(
+                room.getId(),
+                room.getName(),
+                room.isOwner(userId),
+                room.isEnded(),
+                book.getId(),
+                book.getTitle(),
+                book.getAuthor(),
+                book.getCoverImageUrl(),
+                room.getTotalPage(),
+                room.getDailyGoalPage(),
+                userIds.size(),
+                progress,
+                members
+        );
+    }
+
+    // 멤버 정보와 독서 진도를 응답 DTO로 변환
+    private RoomMemberProgressResponse toMemberProgressResponse(
+            User user,
+            Room room,
+            Map<Long, Integer> currentPages
+    ) {
+        Long userId = user.toUserId().value();
+
+        int currentPage = currentPages.getOrDefault(userId, 0);
+        int progress = room.calculateProgress(currentPage);
+
+        return new RoomMemberProgressResponse(
+                userId,
+                user.getNickname(),
+                user.getProfileImage(),
+                currentPage,
+                progress,
+                null // TODO: Record 구현 이후 마지막 기록 날짜 연동
+        );
     }
 
     // 방 정보와 멤버별 독서 진도를 목록 응답 DTO로 변환
