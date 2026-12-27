@@ -62,4 +62,18 @@ public class Story extends BaseEntity {
     ) {
         return new Story(roomId, userId, page, quote, question);
     }
+
+    public boolean isCreatedBy(Long userId) {
+        return this.userId.equals(userId);
+    }
+
+    public void update(Integer page, String question) {
+        if (page != null) {
+            this.page = page;
+        }
+
+        if (question != null) {
+            this.question = question;
+        }
+    }
 }
