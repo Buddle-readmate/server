@@ -17,6 +17,8 @@ import com.readmate.buddle.global.exception.BusinessException;
 import com.readmate.buddle.domain.shelf.service.ShelfService;
 
 import java.util.Locale;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -129,5 +131,19 @@ public class RoomService {
         );
 
         return new JoinRoomResponse(roomId);
+    }
+
+    private int getRoomProgress(Room room) {
+        List<Long> userIds =
+                roomMemberRepository.findUserIdsByRoomId(room.getId());
+
+        Map<Long, Integer> currentPages =
+                shelfService.getCurrentPages(userIds, room.getBookId());
+
+        List<Integer> memberPages = userIds.stream()
+                .map(userId -> currentPages.getOrDefault(userId, 0))
+                .toList();
+
+        return room.calculateRoomProgress(memberPages);
     }
 }
