@@ -18,6 +18,8 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -160,5 +162,18 @@ public class ShelfServiceImpl implements ShelfService {
     );
 
     saveUnique(userBook);
+  }
+
+  @Override
+  public Map<Long, Integer> getCurrentPages(
+          List<Long> userIds, Long bookId) {
+
+    return userBookRepository
+            .findAllByUserIdInAndBookId(userIds, bookId)
+            .stream()
+            .collect(Collectors.toMap(
+                    UserBook::getUserId,
+                    UserBook::getCurrentPage
+            ));
   }
 }

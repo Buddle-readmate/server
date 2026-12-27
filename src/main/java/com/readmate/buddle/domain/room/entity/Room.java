@@ -6,6 +6,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.Getter;
 
+import java.util.List;
+
 @Entity
 @Table(
         name = "rooms",
@@ -64,6 +66,8 @@ public class Room extends BaseEntity {
         this.dailyGoalPage = dailyGoalPage;
     }
 
+    private static final int FULL_PERCENT = 100;
+
     public static Room create(
             Long bookId,
             Long userId,
@@ -88,5 +92,28 @@ public class Room extends BaseEntity {
 
     public boolean isEnded() {
         return this.roomsEnd;
+    }
+
+    public int calculateProgress(int currentPage) {
+        return (int) Math.min(
+                (long) currentPage * FULL_PERCENT / totalPage,
+                FULL_PERCENT
+        );
+    }
+
+    public int calculateRoomProgress(List<Integer> currentPages) {
+        if (currentPages.isEmpty()) {
+            return 0;
+        }
+
+        long totalCurrentPage = currentPages.stream()
+                .mapToLong(Integer::longValue)
+                .sum();
+
+        return (int) Math.min(
+                totalCurrentPage * FULL_PERCENT
+                        / ((long) currentPages.size() * totalPage),
+                FULL_PERCENT
+        );
     }
 }

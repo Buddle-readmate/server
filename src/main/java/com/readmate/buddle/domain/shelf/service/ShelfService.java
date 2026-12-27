@@ -8,6 +8,9 @@ import com.readmate.buddle.domain.shelf.dto.response.GetShelfResponse;
 import com.readmate.buddle.domain.shelf.entity.ReadingStatus;
 import com.readmate.buddle.domain.shelf.entity.UserBook;
 
+import java.util.List;
+import java.util.Map;
+
 public interface ShelfService {
 
   // 책장에 책 담기 (기능 33)
@@ -34,4 +37,7 @@ public interface ShelfService {
 
   // 방 참여 시 책장에 없는 책 자동 추가
   void addBookIfAbsent(Long userId, Long bookId, int totalPage);
+
+  // 교환독서방 멤버별 현재 독서 쪽수 조회
+  Map<Long, Integer> getCurrentPages(List<Long> userIds, Long bookId);
 }
