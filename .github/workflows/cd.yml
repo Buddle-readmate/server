@@ -1,0 +1,113 @@
+name: CD
+
+# develop에 머지되고 CI(빌드·테스트)가 통과하면 EC2에 배포한다.
+# 필요하면 Actions 탭에서 수동으로도 실행할 수 있다.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop]
+  workflow_dispatch:
+
+# 배포는 한 번에 하나씩, 진행 중인 배포는 끊지 않는다
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/buddle-server
+  CONTAINER: buddle-server
+
+jobs:
+  deploy:
+    name: 이미지 빌드 · EC2 배포
+    # CI가 develop push로 돌아서 성공했을 때만 (PR에서 돈 CI는 제외)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 코드 받기 (CI가 검사한 커밋)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: 이미지 태그 정하기
+        id: tag
+        run: echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Docker Hub 로그인
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Buildx 설정
+        uses: docker/setup-buildx-action@v3
+
+      # EC2(Ubuntu)는 x86_64 기준. ARM(t4g 등) 인스턴스면 platforms를 linux/arm64로 바꾼다
+      - name: 이미지 빌드 · push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 노션 "서버 인프라 및 배포 환경" 6번 기준
+      # - 기존 Docker 네트워크 readmate-network에 붙어 Redis 컨테이너(redis:6379)에 접속
+      # - 8080은 127.0.0.1에만 열고 외부 요청은 호스트의 Nginx가 넘겨준다
+      # - DB·Redis·JWT·OAuth 등 민감 정보는 서버의 환경변수 파일로 주입 (~/readmate/server/.env)
+      - name: EC2 배포
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE_TAG: ${{ env.IMAGE }}:${{ steps.tag.outputs.sha }}
+          CONTAINER: ${{ env.CONTAINER }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_KEY }}
+          envs: IMAGE_TAG,CONTAINER,DOCKERHUB_USERNAME,DOCKERHUB_TOKEN
+          script_stop: true
+          script: |
+            set -e
+            ENV_FILE="$HOME/readmate/server/.env"
+            NETWORK=readmate-network
+            test -f "$ENV_FILE" || { echo "환경변수 파일 없음: $ENV_FILE"; exit 1; }
+            sudo docker network inspect "$NETWORK" > /dev/null || { echo "Docker 네트워크 없음: $NETWORK"; exit 1; }
+
+            echo "$DOCKERHUB_TOKEN" | sudo docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+            sudo docker pull "$IMAGE_TAG"
+
+            sudo docker rm -f "$CONTAINER" 2>/dev/null || true
+            sudo docker run -d --name "$CONTAINER" \
+              --restart unless-stopped \
+              --network "$NETWORK" \
+              -p 127.0.0.1:8080:8080 \
+              --env-file "$ENV_FILE" \
+              "$IMAGE_TAG"
+
+            # 서버가 응답할 때까지 최대 90초 대기 (인증이 필요해서 401이 와도 정상 기동)
+            for i in $(seq 1 30); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ || true)
+              if [ "$code" != "000" ]; then echo "기동 확인 (HTTP $code)"; break; fi
+              sleep 3
+            done
+            if [ "$code" = "000" ]; then
+              echo "서버가 응답하지 않습니다. 최근 로그:"; sudo docker logs --tail 80 "$CONTAINER"; exit 1
+            fi
+
+            sudo docker logout
+            sudo docker image prune -f
