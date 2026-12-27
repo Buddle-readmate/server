@@ -11,7 +11,8 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public enum RoomErrorCode implements ErrorCode {
 
-    ROOM_NOT_FOUND(NOT_FOUND, "존재하지 않는 초대코드입니다."),
+    ROOM_NOT_FOUND(NOT_FOUND, "존재하지 않는 교환독서방입니다."),
+    ROOM_INVALID_INVITE_CODE(NOT_FOUND, "존재하지 않는 초대코드입니다."),
     ROOM_INVALID_PASSWORD(FORBIDDEN, "비밀번호가 일치하지 않습니다."),
     ROOM_FULL(CONFLICT, "방의 최대 참여 인원을 초과했습니다."),
     ROOM_ALREADY_ENDED(CONFLICT, "종료된 교환독서방입니다."),
