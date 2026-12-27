@@ -1,6 +1,8 @@
 package com.readmate.buddle.domain.story.controller;
 
 import com.readmate.buddle.domain.story.dto.request.CreateStoryRequest;
+import com.readmate.buddle.domain.story.dto.request.StorySort;
+import com.readmate.buddle.domain.story.dto.response.StoryListResponse;
 import com.readmate.buddle.domain.story.dto.response.CreateStoryResponse;
 import com.readmate.buddle.domain.story.service.StoryService;
 import com.readmate.buddle.global.security.resolver.LoginUser;
@@ -32,5 +34,18 @@ public class StoryController {
                 storyService.createStory(userId.value(), roomId, request);
 
         return ApiResponse.success(HttpStatus.CREATED, response);
+    }
+
+    @Operation(summary = "이야기 목록 조회")
+    @GetMapping
+    public ApiResponse<StoryListResponse> getStoryList(
+            @LoginUser UserId userId,
+            @PathVariable Long roomId,
+            @RequestParam(defaultValue = "ASC") StorySort sort
+    ) {
+        StoryListResponse response =
+                storyService.getStoryList(userId.value(), roomId, sort);
+
+        return ApiResponse.success(HttpStatus.OK, response);
     }
 }
