@@ -27,12 +27,15 @@ public class Story extends BaseEntity {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
+    @Getter
     @Column(name = "page", nullable = false)
     private int page;
 
+    @Getter
     @Column(name = "quote", nullable = false, length = 300)
     private String quote;
 
+    @Getter
     @Column(name = "question", nullable = false, length = 200)
     private String question;
 
