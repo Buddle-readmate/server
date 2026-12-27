@@ -30,6 +30,7 @@ public class Room extends BaseEntity {
     @Column(name = "user_id")
     private Long userId;
 
+    @Getter
     @Column(name = "name", nullable = false, length = 20)
     private String name;
 
@@ -46,6 +47,7 @@ public class Room extends BaseEntity {
     @Column(name = "rooms_end", nullable = false)
     private boolean roomsEnd = false;
 
+    @Getter
     @Column(name = "daily_goal_page", nullable = false)
     private int dailyGoalPage;
 
@@ -115,5 +117,10 @@ public class Room extends BaseEntity {
                         / ((long) currentPages.size() * totalPage),
                 FULL_PERCENT
         );
+    }
+
+    // 해당 사용자가 방장인지 확인
+    public boolean isOwner(Long userId) {
+        return this.userId != null && this.userId.equals(userId);
     }
 }

@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.NoArgsConstructor;
+import lombok.Getter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -38,9 +39,11 @@ public class User extends BaseEntity {
   @Column(name = "provider_id", nullable = false)
   private String providerId;
 
+  @Getter
   @Column(name = "nickname", length = 10)
   private String nickname;
 
+  @Getter
   @Enumerated(STRING)
   @Column(name = "profile_image")
   private ProfileImage profileImage;
