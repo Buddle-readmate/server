@@ -7,12 +7,21 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "records")
+@Table(
+        name = "records",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_records_story_id_user_id",
+                        columnNames = {"story_id", "user_id"}
+                )
+        }
+)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Record extends BaseEntity {
 
