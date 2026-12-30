@@ -70,7 +70,7 @@ public class ShelfController {
     return ApiResponse.success(shelfService.updateShelf(userId.value(), userBookId, request));
   }
 
-  @Operation(summary = "책장에서 책 삭제")
+  @Operation(summary = "책장에서 책 삭제", description = "그 책의 독서기록도 함께 삭제됩니다.")
   @DeleteMapping("/{userBookId}")
   public ApiResponse<Void> deleteShelf(@LoginUser UserId userId, @PathVariable Long userBookId) {
     shelfService.deleteShelf(userId.value(), userBookId);
