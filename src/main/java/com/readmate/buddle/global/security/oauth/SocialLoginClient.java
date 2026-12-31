@@ -6,5 +6,5 @@ public interface SocialLoginClient {
 
   SocialProvider provider();
 
-  String fetchProviderId(String authorizationCode);
+  String fetchProviderId(String authorizationCode, String requestedRedirectUri);
 }

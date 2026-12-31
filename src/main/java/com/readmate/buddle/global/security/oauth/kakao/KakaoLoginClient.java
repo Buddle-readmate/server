@@ -31,18 +31,18 @@ public class KakaoLoginClient implements SocialLoginClient {
   }
 
   @Override
-  public String fetchProviderId(String authorizationCode) {
-    KakaoTokenResponse tokenResponse = requestToken(authorizationCode);
+  public String fetchProviderId(String authorizationCode, String requestedRedirectUri) {
+    KakaoTokenResponse tokenResponse = requestToken(authorizationCode, requestedRedirectUri);
     KakaoUserResponse userResponse = requestUserInfo(tokenResponse.accessToken());
     return userResponse.toProviderId();
   }
 
-  private KakaoTokenResponse requestToken(String authorizationCode) {
+  private KakaoTokenResponse requestToken(String authorizationCode, String requestedRedirectUri) {
     return restClient
         .post()
         .uri(TOKEN_URI)
         .contentType(APPLICATION_FORM_URLENCODED)
-        .body(properties.toTokenRequestBody(authorizationCode))
+        .body(properties.toTokenRequestBody(authorizationCode, requestedRedirectUri))
         .retrieve()
         .onStatus(HttpStatusCode::isError, SocialLoginErrorHandler::handle)
         .body(KakaoTokenResponse.class);

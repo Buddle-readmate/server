@@ -8,7 +8,7 @@ import com.readmate.buddle.domain.user.entity.UserId;
 
 public interface AuthService {
 
-  LoginResult login(SocialProvider provider, String authorizationCode);
+  LoginResult login(SocialProvider provider, String authorizationCode, String redirectUri);
 
   LoginTokens reissue(String refreshTokenValue);
 
