@@ -6,6 +6,7 @@ import com.readmate.buddle.domain.user.entity.SocialProvider;
 import com.readmate.buddle.domain.user.entity.User;
 import com.readmate.buddle.domain.user.entity.UserId;
 import com.readmate.buddle.domain.user.entity.UserLoginInfo;
+import com.readmate.buddle.domain.user.entity.UserProfile;
 import com.readmate.buddle.domain.user.event.UserWithdrawnEvent;
 import com.readmate.buddle.domain.user.repository.UserRepository;
 import com.readmate.buddle.domain.user.service.UserService;
@@ -31,9 +32,11 @@ public class UserServiceImpl implements UserService {
     return user.toLoginInfo();
   }
 
-  private User register(SocialProvider provider, String providerId) {
-    User newUser = User.register(provider, providerId);
-    return userRepository.save(newUser);
+  @Override
+  @Transactional(readOnly = true)
+  public UserProfile getProfile(UserId userId) {
+    User user = findUser(userId);
+    return user.toProfile();
   }
 
   @Override
@@ -48,6 +51,20 @@ public class UserServiceImpl implements UserService {
   @Transactional(readOnly = true)
   public boolean exists(UserId userId) {
     return userRepository.existsById(userId.value());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public void validateExists(UserId userId) {
+    if (exists(userId)) {
+      return;
+    }
+    throw new BusinessException(USER_NOT_FOUND);
+  }
+
+  private User register(SocialProvider provider, String providerId) {
+    User newUser = User.register(provider, providerId);
+    return userRepository.save(newUser);
   }
 
   private User findUser(UserId userId) {

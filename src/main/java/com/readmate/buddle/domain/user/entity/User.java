@@ -42,6 +42,7 @@ public class User extends BaseEntity {
   private String nickname;
 
   @Enumerated(STRING)
+  @JdbcTypeCode(SqlTypes.VARCHAR)
   @Column(name = "profile_image")
   private ProfileImage profileImage;
 
@@ -64,5 +65,9 @@ public class User extends BaseEntity {
 
   public UserLoginInfo toLoginInfo() {
     return new UserLoginInfo(toUserId(), isOnboarded());
+  }
+
+  public UserProfile toProfile() {
+    return new UserProfile(toUserId(), nickname, profileImage, isOnboarded());
   }
 }
