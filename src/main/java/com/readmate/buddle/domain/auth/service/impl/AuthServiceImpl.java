@@ -26,8 +26,9 @@ public class AuthServiceImpl implements AuthService {
   private final RefreshTokenManager refreshTokenManager;
 
   @Override
-  public LoginResult login(SocialProvider provider, String authorizationCode) {
-    String providerId = socialLoginClients.fetchProviderId(provider, authorizationCode);
+  public LoginResult login(SocialProvider provider, String authorizationCode, String redirectUri) {
+    String providerId =
+        socialLoginClients.fetchProviderId(provider, authorizationCode, redirectUri);
     UserLoginInfo userLoginInfo = userService.findOrRegister(provider, providerId);
     UserId userId = userLoginInfo.userId();
     LoginTokens loginTokens = tokenIssuer.issue(userId);

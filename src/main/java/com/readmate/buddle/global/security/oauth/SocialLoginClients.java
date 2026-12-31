@@ -22,9 +22,10 @@ public class SocialLoginClients {
     this.clients = clientStream.collect(toMap(SocialLoginClient::provider, identity()));
   }
 
-  public String fetchProviderId(SocialProvider provider, String authorizationCode) {
+  public String fetchProviderId(
+      SocialProvider provider, String authorizationCode, String requestedRedirectUri) {
     SocialLoginClient client = findClient(provider);
-    return client.fetchProviderId(authorizationCode);
+    return client.fetchProviderId(authorizationCode, requestedRedirectUri);
   }
 
   private SocialLoginClient findClient(SocialProvider provider) {
