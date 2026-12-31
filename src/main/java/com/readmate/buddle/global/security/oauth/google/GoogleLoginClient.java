@@ -31,18 +31,18 @@ public class GoogleLoginClient implements SocialLoginClient {
   }
 
   @Override
-  public String fetchProviderId(String authorizationCode) {
-    GoogleTokenResponse tokenResponse = requestToken(authorizationCode);
+  public String fetchProviderId(String authorizationCode, String requestedRedirectUri) {
+    GoogleTokenResponse tokenResponse = requestToken(authorizationCode, requestedRedirectUri);
     GoogleUserResponse userResponse = requestUserInfo(tokenResponse.accessToken());
     return userResponse.sub();
   }
 
-  private GoogleTokenResponse requestToken(String authorizationCode) {
+  private GoogleTokenResponse requestToken(String authorizationCode, String requestedRedirectUri) {
     return restClient
         .post()
         .uri(TOKEN_URI)
         .contentType(APPLICATION_FORM_URLENCODED)
-        .body(properties.toTokenRequestBody(authorizationCode))
+        .body(properties.toTokenRequestBody(authorizationCode, requestedRedirectUri))
         .retrieve()
         .onStatus(HttpStatusCode::isError, SocialLoginErrorHandler::handle)
         .body(GoogleTokenResponse.class);
