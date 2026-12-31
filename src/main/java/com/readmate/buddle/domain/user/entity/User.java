@@ -1,10 +1,12 @@
 package com.readmate.buddle.domain.user.entity;
 
+import static com.readmate.buddle.domain.user.exception.UserErrorCode.USER_ALREADY_ONBOARDED;
 import static jakarta.persistence.EnumType.STRING;
 import static jakarta.persistence.GenerationType.IDENTITY;
 import static lombok.AccessLevel.PROTECTED;
 
 import com.readmate.buddle.global.common.BaseEntity;
+import com.readmate.buddle.global.exception.BusinessException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Enumerated;
@@ -38,12 +40,12 @@ public class User extends BaseEntity {
   @Column(name = "provider_id", nullable = false)
   private String providerId;
 
-  @Column(name = "nickname", length = 10)
+  @Column(name = "nickname", length = Nickname.MAX_LENGTH)
   private String nickname;
 
   @Enumerated(STRING)
   @JdbcTypeCode(SqlTypes.VARCHAR)
-  @Column(name = "profile_image")
+  @Column(name = "profile_image", length = 20)
   private ProfileImage profileImage;
 
   private User(SocialProvider provider, String providerId) {
@@ -53,6 +55,12 @@ public class User extends BaseEntity {
 
   public static User register(SocialProvider provider, String providerId) {
     return new User(provider, providerId);
+  }
+
+  public void completeOnboarding(Nickname nickname, ProfileImage profileImage) {
+    validateNotOnboarded();
+    this.nickname = nickname.value();
+    this.profileImage = profileImage;
   }
 
   public UserId toUserId() {
@@ -69,5 +77,11 @@ public class User extends BaseEntity {
 
   public UserProfile toProfile() {
     return new UserProfile(toUserId(), nickname, profileImage, isOnboarded());
+  }
+
+  private void validateNotOnboarded() {
+    if (isOnboarded()) {
+      throw new BusinessException(USER_ALREADY_ONBOARDED);
+    }
   }
 }

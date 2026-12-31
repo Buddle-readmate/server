@@ -3,6 +3,7 @@ package com.readmate.buddle.global.exception;
 import com.readmate.buddle.global.response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -15,9 +16,8 @@ public class GlobalExceptionHandler {
     return createErrorResponse(exception.errorCode());
   }
 
-  @ExceptionHandler(MethodArgumentNotValidException.class)
-  public ResponseEntity<ApiResponse<Void>> handleInvalidInput(
-      MethodArgumentNotValidException exception) {
+  @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
+  public ResponseEntity<ApiResponse<Void>> handleInvalidInput() {
     return createErrorResponse(CommonErrorCode.COMMON_INVALID_INPUT);
   }
 
