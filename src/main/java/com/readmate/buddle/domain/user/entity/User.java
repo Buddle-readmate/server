@@ -1,6 +1,7 @@
 package com.readmate.buddle.domain.user.entity;
 
 import static com.readmate.buddle.domain.user.exception.UserErrorCode.USER_ALREADY_ONBOARDED;
+import static com.readmate.buddle.domain.user.exception.UserErrorCode.USER_ONBOARDING_REQUIRED;
 import static jakarta.persistence.EnumType.STRING;
 import static jakarta.persistence.GenerationType.IDENTITY;
 import static lombok.AccessLevel.PROTECTED;
@@ -63,6 +64,12 @@ public class User extends BaseEntity {
     this.profileImage = profileImage;
   }
 
+  public void updateProfile(ProfileUpdate profileUpdate) {
+    validateOnboarded();
+    this.nickname = profileUpdate.nicknameOr(nickname);
+    this.profileImage = profileUpdate.profileImageOr(profileImage);
+  }
+
   public UserId toUserId() {
     return new UserId(id);
   }
@@ -83,5 +90,12 @@ public class User extends BaseEntity {
     if (isOnboarded()) {
       throw new BusinessException(USER_ALREADY_ONBOARDED);
     }
+  }
+
+  private void validateOnboarded() {
+    if (isOnboarded()) {
+      return;
+    }
+    throw new BusinessException(USER_ONBOARDING_REQUIRED);
   }
 }

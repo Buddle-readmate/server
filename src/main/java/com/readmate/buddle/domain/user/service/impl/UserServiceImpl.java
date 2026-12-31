@@ -2,6 +2,7 @@ package com.readmate.buddle.domain.user.service.impl;
 
 import static com.readmate.buddle.domain.user.exception.UserErrorCode.USER_NOT_FOUND;
 
+import com.readmate.buddle.domain.user.entity.ProfileUpdate;
 import com.readmate.buddle.domain.user.entity.SocialProvider;
 import com.readmate.buddle.domain.user.entity.User;
 import com.readmate.buddle.domain.user.entity.UserId;
@@ -36,6 +37,14 @@ public class UserServiceImpl implements UserService {
   @Transactional(readOnly = true)
   public UserProfile getProfile(UserId userId) {
     User user = findUser(userId);
+    return user.toProfile();
+  }
+
+  @Override
+  @Transactional
+  public UserProfile updateProfile(UserId userId, ProfileUpdate profileUpdate) {
+    User user = findUser(userId);
+    user.updateProfile(profileUpdate);
     return user.toProfile();
   }
 
