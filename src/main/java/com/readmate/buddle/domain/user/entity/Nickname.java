@@ -6,7 +6,8 @@ import com.readmate.buddle.global.exception.BusinessException;
 
 public record Nickname(String value) {
 
-  public static final int MAX_LENGTH = 20;
+  public static final int MIN_LENGTH = 2;
+  public static final int MAX_LENGTH = 10;
 
   public Nickname {
     value = value.strip();
@@ -14,7 +15,7 @@ public record Nickname(String value) {
   }
 
   private static void validateLength(String value) {
-    if (value.isEmpty() || value.length() > MAX_LENGTH) {
+    if (value.length() < MIN_LENGTH || value.length() > MAX_LENGTH) {
       throw new BusinessException(COMMON_INVALID_INPUT);
     }
   }

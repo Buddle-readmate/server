@@ -15,10 +15,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import lombok.Getter;
 
 @Entity
 @Table(
@@ -43,7 +43,7 @@ public class User extends BaseEntity {
   private String providerId;
 
   @Getter
-  @Column(name = "nickname", length = 10)
+  @Column(name = "nickname", length = Nickname.MAX_LENGTH)
   private String nickname;
 
   @Getter

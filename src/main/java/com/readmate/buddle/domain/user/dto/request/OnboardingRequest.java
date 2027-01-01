@@ -9,5 +9,5 @@ import jakarta.validation.constraints.Size;
 
 public record OnboardingRequest(
     @NotNull @Valid TermAgreementsRequest agreements,
-    @NotBlank @Size(max = Nickname.MAX_LENGTH) String nickname,
+    @NotBlank @Size(min = Nickname.MIN_LENGTH, max = Nickname.MAX_LENGTH) String nickname,
     @NotNull ProfileImage profileImage) {}
