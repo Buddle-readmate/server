@@ -71,7 +71,7 @@ public class ReadingLog extends BaseEntity {
 
   // 방 안 기록으로 진도가 오르면 그날 범위의 끝을 늘린다 (시작 쪽은 그대로)
   public void extendTo(int endPage) {
-    overwrite(Math.min(startPage, endPage), Math.max(this.endPage, endPage));
+    overwrite(startPage, Math.max(this.endPage, endPage));
   }
 
   // 그날 읽은 쪽수 (잔디·월 리포트용)

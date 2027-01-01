@@ -40,6 +40,7 @@ class ReadingFlowServiceTest {
   private static final LocalDate NOV_1 = LocalDate.of(2026, 11, 1);
   private static final LocalDate NOV_2 = LocalDate.of(2026, 11, 2);
   private static final LocalDate NOV_3 = LocalDate.of(2026, 11, 3);
+  private static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Seoul"));
 
   @Autowired
   private BookServiceImpl bookService;
@@ -123,6 +124,41 @@ class ReadingFlowServiceTest {
   }
 
   @Test
+  void 방_기록으로_오늘_기록을_늘려도_시작_쪽은_그대로다() {
+    Long bookId = bookService.createBook(ME, searched("9788937460449")).bookId();
+    Long userBookId = shelfService.createShelf(ME, shelfRequest(bookId)).userBookId();
+    record(userBookId, TODAY, 20, 40);
+    readingLogService.recordRoomPage(ME, bookId, 60);
+
+    assertThat(readingLogService.getBookReadingLogList(ME, userBookId).logs())
+        .extracting("startPage", "endPage").containsExactly(tuple(20, 60));
+  }
+
+  @Test
+  void 수동으로_완독한_책은_진도가_줄지_않으면_완독을_유지한다() {
+    Long userBookId = myUserBook(100);
+    Long readingLogId = record(userBookId, NOV_1, 1, 40).readingLogId();
+    shelfService.updateShelf(ME, userBookId,
+        new UpdateShelfRequest(ReadingStatus.FINISHED, null, null, null));
+
+    GetReadingLogResponse response = readingLogService.updateReadingLog(ME, readingLogId,
+        new UpdateReadingLogRequest(2, 40));
+    assertThat(response.readingStatus()).isEqualTo(ReadingStatus.FINISHED);
+  }
+
+  @Test
+  void 수동으로_완독한_책도_진도가_줄면_다시_읽는_중이다() {
+    Long userBookId = myUserBook(100);
+    Long readingLogId = record(userBookId, NOV_1, 1, 40).readingLogId();
+    shelfService.updateShelf(ME, userBookId,
+        new UpdateShelfRequest(ReadingStatus.FINISHED, null, null, null));
+
+    GetReadingLogResponse response = readingLogService.updateReadingLog(ME, readingLogId,
+        new UpdateReadingLogRequest(1, 30));
+    assertThat(response.readingStatus()).isEqualTo(ReadingStatus.READING);
+  }
+
+  @Test
   void 기록을_지우면_진도를_다시_계산한다() {
     Long userBookId = myUserBook(100);
     record(userBookId, NOV_1, 30);
@@ -178,8 +214,8 @@ class ReadingFlowServiceTest {
   void 방_기록은_진도보다_클_때만_반영한다() {
     Long bookId = bookService.createBook(ME, searched("9788937460449")).bookId();
     Long userBookId = shelfService.createShelf(ME, shelfRequest(bookId)).userBookId();
-    readingLogService.recordRoomPage(ME, bookId, 50, NOV_1);
-    readingLogService.recordRoomPage(ME, bookId, 20, NOV_2);
+    readingLogService.recordRoomPage(ME, bookId, 50);
+    readingLogService.recordRoomPage(ME, bookId, 20);
 
     assertThat(shelfService.getShelf(ME, userBookId).currentPage()).isEqualTo(50);
     assertThat(readingLogRepository.findAll()).singleElement()
@@ -188,16 +224,16 @@ class ReadingFlowServiceTest {
   }
 
   @Test
-  void 방_기록은_이전_진도_다음_쪽부터_그날_기록으로_남기고_같은_날엔_끝_쪽을_늘린다() {
+  void 방_기록은_이전_진도_다음_쪽부터_오늘_기록으로_남기고_같은_날엔_끝_쪽을_늘린다() {
     Long bookId = bookService.createBook(ME, searched("9788937460449")).bookId();
     Long userBookId = shelfService.createShelf(ME, shelfRequest(bookId)).userBookId();
     record(userBookId, NOV_1, 1, 30);
-    readingLogService.recordRoomPage(ME, bookId, 50, NOV_2);
-    readingLogService.recordRoomPage(ME, bookId, 70, NOV_2);
+    readingLogService.recordRoomPage(ME, bookId, 50);
+    readingLogService.recordRoomPage(ME, bookId, 70);
 
     assertThat(readingLogService.getBookReadingLogList(ME, userBookId).logs())
         .extracting("readDate", "startPage", "endPage")
-        .containsExactly(tuple(NOV_2, 31, 70), tuple(NOV_1, 1, 30));
+        .containsExactly(tuple(TODAY, 31, 70), tuple(NOV_1, 1, 30));
     assertThat(shelfService.getShelf(ME, userBookId).currentPage()).isEqualTo(70);
   }
 

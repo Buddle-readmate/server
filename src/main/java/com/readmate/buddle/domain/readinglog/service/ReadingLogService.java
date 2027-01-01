@@ -6,7 +6,6 @@ import com.readmate.buddle.domain.readinglog.dto.response.GetBookReadingLogListR
 import com.readmate.buddle.domain.readinglog.dto.response.GetCalendarResponse;
 import com.readmate.buddle.domain.readinglog.dto.response.GetReadingLogListResponse;
 import com.readmate.buddle.domain.readinglog.dto.response.GetReadingLogResponse;
-import java.time.LocalDate;
 
 public interface ReadingLogService {
 
@@ -31,5 +30,5 @@ public interface ReadingLogService {
 
   // 방 안 기록으로 진도 반영 (기능 34). 기록 도메인이 호출한다.
   // 진도보다 클 때만 진도를 올리고, 그날 독서기록(이전 진도+1 ~ page)을 남긴다
-  void recordRoomPage(Long userId, Long bookId, int page, LocalDate readDate);
+  void recordRoomPage(Long userId, Long bookId, int page);
 }

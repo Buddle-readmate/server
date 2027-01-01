@@ -1,6 +1,7 @@
 package com.readmate.buddle.domain.readinglog.service.impl;
 
 import static com.readmate.buddle.domain.readinglog.exception.ReadingLogErrorCode.CALENDAR_INVALID_DATE;
+import static com.readmate.buddle.domain.readinglog.exception.ReadingLogErrorCode.READING_LOG_CONFLICT;
 import static com.readmate.buddle.domain.readinglog.exception.ReadingLogErrorCode.READING_LOG_FUTURE_DATE;
 import static com.readmate.buddle.domain.readinglog.exception.ReadingLogErrorCode.READING_LOG_INVALID_PAGE;
 import static com.readmate.buddle.domain.readinglog.exception.ReadingLogErrorCode.READING_LOG_NOT_FOUND;
@@ -29,6 +30,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -107,16 +109,16 @@ public class ReadingLogServiceImpl implements ReadingLogService {
         Math.toIntExact(finishedBookCount));
   }
 
-  // 진도가 오르면 그날 독서기록(이전 진도+1 ~ 방 기록 쪽)을 남긴다. 그날 기록이 있으면 끝 쪽을 늘린다
+  // 방 기록으로 진도가 오르면 오늘 독서기록(이전 진도+1 ~ 방 기록 쪽)을 남긴다 (기능 34)
   @Override
   @Transactional
-  public void recordRoomPage(Long userId, Long bookId, int page, LocalDate readDate) {
+  public void recordRoomPage(Long userId, Long bookId, int page) {
     UserBook userBook = userBookRepository.findByUserIdAndBookId(userId, bookId)
         .orElseThrow(() -> new BusinessException(SHELF_BOOK_NOT_FOUND));
     if (page <= userBook.getCurrentPage()) {
       return;
     }
-    saveOrExtend(userBook, readDate, page);
+    saveOrExtend(userBook, today(), page);
     recalculateProgress(userBook);
   }
 
@@ -126,8 +128,7 @@ public class ReadingLogServiceImpl implements ReadingLogService {
     readingLogRepository.findByUserBookAndReadDate(userBook, readDate)
         .ifPresentOrElse(
             readingLog -> readingLog.extendTo(page),
-            () -> readingLogRepository.save(
-                ReadingLog.create(userBook, readDate, startPage, page)));
+            () -> saveUnique(ReadingLog.create(userBook, readDate, startPage, page)));
   }
 
   private ReadingLog saveOrOverwrite(UserBook userBook, LocalDate readDate, int startPage,
@@ -135,8 +136,17 @@ public class ReadingLogServiceImpl implements ReadingLogService {
     Optional<ReadingLog> existing = readingLogRepository.findByUserBookAndReadDate(userBook,
         readDate);
     existing.ifPresent(readingLog -> readingLog.overwrite(startPage, endPage));
-    return existing.orElseGet(() -> readingLogRepository.save(
+    return existing.orElseGet(() -> saveUnique(
         ReadingLog.create(userBook, readDate, startPage, endPage)));
+  }
+
+  // 같은 책·같은 날 첫 기록이 동시에 저장되면 하나는 고유 제약에 걸린다
+  private ReadingLog saveUnique(ReadingLog readingLog) {
+    try {
+      return readingLogRepository.saveAndFlush(readingLog);
+    } catch (DataIntegrityViolationException exception) {
+      throw new BusinessException(READING_LOG_CONFLICT);
+    }
   }
 
   // 진도 = 가장 최근 날짜 기록의 끝 쪽. 지난 날짜를 고치거나 지워도 진도가 맞게 유지된다
