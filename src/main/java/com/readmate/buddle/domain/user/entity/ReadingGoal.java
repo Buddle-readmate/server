@@ -36,6 +36,21 @@ public class ReadingGoal extends BaseEntity {
   @Column(name = "target_book_count", nullable = false)
   private int targetBookCount;
 
+  private ReadingGoal(Long userId, int goalYear, int targetBookCount) {
+    this.userId = userId;
+    this.goalYear = goalYear;
+    this.targetBookCount = targetBookCount;
+  }
+
+  public static ReadingGoal create(
+      UserId userId, GoalYear goalYear, TargetBookCount targetBookCount) {
+    return new ReadingGoal(userId.value(), goalYear.value(), targetBookCount.value());
+  }
+
+  public void changeTarget(TargetBookCount targetBookCount) {
+    this.targetBookCount = targetBookCount.value();
+  }
+
   public YearlyReadingGoal toYearlyReadingGoal() {
     return new YearlyReadingGoal(Year.of(goalYear), targetBookCount);
   }
