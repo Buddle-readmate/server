@@ -306,15 +306,20 @@ public class RoomService {
 
         List<User> users = userRepository.findAllById(userIds);
 
+        // 실제 존재하는 멤버의 사용자 ID 추출
+        List<Long> validUserIds = users.stream()
+                .map(user -> user.toUserId().value())
+                .toList();
+
         Map<Long, Integer> currentPages =
-                shelfService.getCurrentPages(userIds, room.getBookId());
+                shelfService.getCurrentPages(validUserIds, room.getBookId());
 
         List<RoomMemberProgressResponse> members = users.stream()
                 .map(user -> toMemberProgressResponse(
                         user, room, currentPages))
                 .toList();
 
-        List<Integer> memberPages = userIds.stream()
+        List<Integer> memberPages = validUserIds.stream()
                 .map(memberId -> currentPages.getOrDefault(memberId, 0))
                 .toList();
 
@@ -331,7 +336,7 @@ public class RoomService {
                 book.getCoverImageUrl(),
                 room.getTotalPage(),
                 room.getDailyGoalPage(),
-                userIds.size(),
+                validUserIds.size(),
                 progress,
                 members
         );
