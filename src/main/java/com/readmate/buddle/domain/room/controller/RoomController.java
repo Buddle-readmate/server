@@ -1,0 +1,39 @@
+package com.readmate.buddle.domain.room.controller;
+
+import com.readmate.buddle.domain.room.dto.request.CreateRoomRequest;
+import com.readmate.buddle.domain.room.dto.response.CreateRoomResponse;
+import com.readmate.buddle.domain.room.service.RoomService;
+import com.readmate.buddle.global.response.ApiResponse;
+import com.readmate.buddle.global.exception.ErrorCode;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import com.readmate.buddle.domain.user.entity.UserId;
+import com.readmate.buddle.global.security.resolver.LoginUser;
+
+@RestController
+@RequestMapping("/rooms")
+@RequiredArgsConstructor
+@Tag(name = "교환독서방", description = "교환독서방 관련 API")
+public class RoomController {
+
+    private final RoomService roomService;
+
+    @Operation(summary = "교환독서방 생성", description = "새로운 교환독서방을 생성합니다.")
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<CreateRoomResponse> createRoom(
+            @LoginUser UserId userId,
+            @RequestBody @Valid CreateRoomRequest request
+    ) {
+        CreateRoomResponse response =
+                roomService.createRoom(userId.value(), request);
+
+        return ApiResponse.success(HttpStatus.CREATED, response);
+    }
+}
