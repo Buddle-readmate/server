@@ -1,8 +1,5 @@
 package com.readmate.buddle.domain.auth.controller;
 
-import static com.readmate.buddle.domain.user.entity.SocialProvider.GOOGLE;
-import static com.readmate.buddle.domain.user.entity.SocialProvider.KAKAO;
-
 import com.readmate.buddle.domain.auth.converter.AuthConverter;
 import com.readmate.buddle.domain.auth.dto.request.SocialLoginRequest;
 import com.readmate.buddle.domain.auth.dto.response.LoginResponse;
@@ -12,6 +9,7 @@ import com.readmate.buddle.domain.auth.entity.LoginResult;
 import com.readmate.buddle.domain.auth.entity.LoginTokens;
 import com.readmate.buddle.domain.auth.entity.RefreshToken;
 import com.readmate.buddle.domain.auth.service.AuthService;
+import com.readmate.buddle.domain.user.entity.SocialProvider;
 import com.readmate.buddle.domain.user.entity.UserId;
 import com.readmate.buddle.global.response.ApiResponse;
 import com.readmate.buddle.global.security.cookie.TokenCookieManager;
@@ -43,8 +41,8 @@ public class AuthController {
   @PostMapping("/login/google")
   public ApiResponse<LoginResponse> loginWithGoogle(
       @RequestBody @Valid SocialLoginRequest request, HttpServletResponse response) {
-    String authorizationCode = request.code();
-    LoginResult loginResult = authService.login(GOOGLE, authorizationCode);
+    LoginResult loginResult =
+        authService.login(SocialProvider.GOOGLE, request.code(), request.redirectUri());
     RefreshToken refreshToken = loginResult.refreshToken();
     tokenCookieManager.addRefreshTokenCookie(response, refreshToken);
     LoginResponse loginResponse = AuthConverter.toLoginResponse(loginResult);
@@ -55,8 +53,8 @@ public class AuthController {
   @PostMapping("/login/kakao")
   public ApiResponse<LoginResponse> loginWithKakao(
       @RequestBody @Valid SocialLoginRequest request, HttpServletResponse response) {
-    String authorizationCode = request.code();
-    LoginResult loginResult = authService.login(KAKAO, authorizationCode);
+    LoginResult loginResult =
+        authService.login(SocialProvider.KAKAO, request.code(), request.redirectUri());
     RefreshToken refreshToken = loginResult.refreshToken();
     tokenCookieManager.addRefreshTokenCookie(response, refreshToken);
     LoginResponse loginResponse = AuthConverter.toLoginResponse(loginResult);

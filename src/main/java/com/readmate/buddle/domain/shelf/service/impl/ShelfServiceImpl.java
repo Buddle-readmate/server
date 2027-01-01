@@ -19,6 +19,8 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -143,5 +145,58 @@ public class ShelfServiceImpl implements ShelfService {
 
   private LocalDate today() {
     return LocalDate.now(SEOUL);
+  }
+
+  @Override
+  @Transactional
+  public void addBookIfAbsent(Long userId, Long bookId, int totalPage) {
+    validateTotalPage(totalPage);
+
+    if (userBookRepository.existsByUserIdAndBookId(userId, bookId)) {
+      return;
+    }
+
+    Book book = bookService.getBookById(bookId);
+
+    UserBook userBook = UserBook.create(
+            userId,
+            book,
+            ReadingStatus.READING,
+            totalPage,
+            today()
+    );
+
+    saveUnique(userBook);
+  }
+
+  @Override
+  public Map<Long, Integer> getCurrentPages(
+          List<Long> userIds, Long bookId) {
+
+    return userBookRepository
+            .findAllByUserIdInAndBookId(userIds, bookId)
+            .stream()
+            .collect(Collectors.toMap(
+                    UserBook::getUserId,
+                    UserBook::getCurrentPage
+            ));
+  }
+
+  @Override
+  public Map<Long, Map<Long, Integer>> getCurrentPagesByBooks(List<Long> userIds, List<Long> bookIds) {
+    if (userIds.isEmpty() || bookIds.isEmpty()) {
+      return Map.of();
+    }
+
+    return userBookRepository
+            .findAllByUserIdInAndBookIdIn(userIds, bookIds)
+            .stream()
+            .collect(Collectors.groupingBy(
+                    userBook -> userBook.getBook().getId(),
+                    Collectors.toMap(
+                            UserBook::getUserId,
+                            UserBook::getCurrentPage
+                    )
+            ));
   }
 }
