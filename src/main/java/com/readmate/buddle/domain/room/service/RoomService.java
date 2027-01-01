@@ -7,6 +7,8 @@ import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
 import com.readmate.buddle.domain.room.dto.response.CreateRoomResponse;
 import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomEndResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomListItemResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomListResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomMemberResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
 import com.readmate.buddle.domain.room.entity.Room;
@@ -25,6 +27,7 @@ import java.security.SecureRandom;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -197,6 +200,56 @@ public class RoomService {
         );
     }
 
+    // 사용자가 참여한 전체 교환독서방 목록 조회
+    @Transactional(readOnly = true)
+    public RoomListResponse getRoomList(Long userId) {
+
+        List<Room> rooms = roomRepository.findAllByMemberUserId(userId);
+
+        if (rooms.isEmpty()) {
+            return new RoomListResponse(List.of());
+        }
+
+        List<Long> roomIds = rooms.stream()
+                .map(Room::getId)
+                .toList();
+
+        List<Long> bookIds = rooms.stream()
+                .map(Room::getBookId)
+                .distinct()
+                .toList();
+
+        List<RoomMember> roomMembers =
+                roomMemberRepository.findAllByRoomIdIn(roomIds);
+
+        Map<Long, List<RoomMember>> membersByRoomId =
+                roomMembers.stream()
+                        .collect(Collectors.groupingBy(RoomMember::getRoomId));
+
+        Map<Long, Book> booksById =
+                bookService.getBooksByIds(bookIds);
+
+        List<Long> userIds = roomMembers.stream()
+                .map(RoomMember::getUserId)
+                .distinct()
+                .toList();
+
+        Map<Long, Map<Long, Integer>> currentPagesByBooks =
+                shelfService.getCurrentPagesByBooks(userIds, bookIds);
+
+        List<RoomListItemResponse> roomItems = rooms.stream()
+                .filter(room -> booksById.containsKey(room.getBookId()))
+                .map(room -> toRoomListItemResponse(
+                        room,
+                        membersByRoomId,
+                        booksById,
+                        currentPagesByBooks
+                ))
+                .toList();
+
+        return new RoomListResponse(roomItems);
+    }
+
     // 중복되지 않는 초대코드 생성
     private String generateInviteCode() {
         String inviteCode;
@@ -229,5 +282,40 @@ public class RoomService {
                 .toList();
 
         return room.calculateRoomProgress(memberPages);
+    }
+
+    // 방 정보와 멤버별 독서 진도를 목록 응답 DTO로 변환
+    private RoomListItemResponse toRoomListItemResponse(
+            Room room,
+            Map<Long, List<RoomMember>> membersByRoomId,
+            Map<Long, Book> booksById,
+            Map<Long, Map<Long, Integer>> currentPagesByBooks
+    ) {
+        List<RoomMember> members =
+                membersByRoomId.getOrDefault(room.getId(), List.of());
+
+        Book book = booksById.get(room.getBookId());
+
+        Map<Long, Integer> currentPages =
+                currentPagesByBooks.getOrDefault(room.getBookId(), Map.of());
+
+        List<Integer> memberPages = members.stream()
+                .map(member -> currentPages.getOrDefault(member.getUserId(), 0))
+                .toList();
+
+        int progress = room.calculateRoomProgress(memberPages);
+
+        return new RoomListItemResponse(
+                room.getId(),
+                room.getName(),
+                book.getId(),
+                book.getTitle(),
+                book.getAuthor(),
+                book.getCoverImageUrl(),
+                room.getTotalPage(),
+                members.size(),
+                progress,
+                room.isEnded()
+        );
     }
 }

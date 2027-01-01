@@ -4,6 +4,7 @@ import com.readmate.buddle.global.common.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.Getter;
 
 @Entity
 @Table(
@@ -19,9 +20,11 @@ public class RoomMember extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Getter
     @Column(name = "room_id", nullable = false)
     private Long roomId;
 
+    @Getter
     @Column(name = "user_id", nullable = false)
     private Long userId;
 

@@ -45,4 +45,10 @@ public interface UserBookRepository extends JpaRepository<UserBook, Long> {
 
   // 교환독서방 멤버들의 독서 진도 일괄 조회
   List<UserBook> findAllByUserIdInAndBookId(List<Long> userIds, Long bookId);
+
+  // 여러 사용자와 도서에 해당하는 책장 정보 일괄 조회
+  List<UserBook> findAllByUserIdInAndBookIdIn(
+          List<Long> userIds,
+          List<Long> bookIds
+  );
 }

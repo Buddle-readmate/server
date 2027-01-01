@@ -6,6 +6,9 @@ import com.readmate.buddle.domain.book.dto.response.GetBookListResponse;
 import com.readmate.buddle.domain.book.dto.response.GetBookPageCountResponse;
 import com.readmate.buddle.domain.book.entity.Book;
 
+import java.util.List;
+import java.util.Map;
+
 public interface BookService {
 
   // 카카오 책 검색 API로 책을 검색한다. 첫 페이지에는 내가 직접 등록한 책도 함께 준다 (기능 7, 26)
@@ -28,4 +31,7 @@ public interface BookService {
 
   // 책 ID를 기준으로 책 조회
   Book getBookById(Long bookId);
+
+  // 여러 도서 ID에 해당하는 도서 정보를 일괄 조회 (방 목록 조회용)
+  Map<Long, Book> getBooksByIds(List<Long> bookIds);
 }
