@@ -8,8 +8,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
+@DynamicUpdate
 @Table(name = "user_settings")
 @NoArgsConstructor(access = PROTECTED)
 public class UserSettings extends BaseEntity {
@@ -32,6 +34,11 @@ public class UserSettings extends BaseEntity {
 
   public static UserSettings createDefault(UserId userId) {
     return new UserSettings(userId.value());
+  }
+
+  public void updateNotification(NotificationSettingsUpdate update) {
+    this.notifyNewStory = update.newStoryOr(notifyNewStory);
+    this.notifyReply = update.replyOr(notifyReply);
   }
 
   public NotificationSettings toNotificationSettings() {
