@@ -1,7 +1,6 @@
 package com.readmate.buddle.domain.room.service;
 
 import com.readmate.buddle.domain.book.entity.Book;
-import com.readmate.buddle.domain.book.exception.BookErrorCode;
 import com.readmate.buddle.domain.book.service.BookService;
 import com.readmate.buddle.domain.room.dto.request.CreateRoomRequest;
 import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
@@ -239,6 +238,7 @@ public class RoomService {
                 shelfService.getCurrentPagesByBooks(userIds, bookIds);
 
         List<RoomListItemResponse> roomItems = rooms.stream()
+                .filter(room -> booksById.containsKey(room.getBookId()))
                 .map(room -> toRoomListItemResponse(
                         room,
                         membersByRoomId,
@@ -295,10 +295,6 @@ public class RoomService {
                 membersByRoomId.getOrDefault(room.getId(), List.of());
 
         Book book = booksById.get(room.getBookId());
-
-        if (book == null) {
-            throw new BusinessException(BookErrorCode.BOOK_NOT_FOUND);
-        }
 
         Map<Long, Integer> currentPages =
                 currentPagesByBooks.getOrDefault(room.getBookId(), Map.of());
