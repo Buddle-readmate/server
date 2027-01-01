@@ -84,12 +84,13 @@ public class UserBook extends BaseEntity {
   public void recordPage(int page, LocalDate readDate) {
     validatePage(page);
     startReadingOn(readDate);
+    int previousPage = currentPage;
     this.currentPage = page;
     if (currentPage >= totalPage) {
       finish(readDate);
       return;
     }
-    reopenIfFinished();
+    reopenIfLowered(previousPage);
   }
 
   // 방 안 기록: 현재 진도보다 클 때만 진도를 올린다
@@ -146,6 +147,14 @@ public class UserBook extends BaseEntity {
   private void finish(LocalDate finishedDate) {
     this.readingStatus = ReadingStatus.FINISHED;
     this.finishedAt = finishedDate;
+  }
+
+  // 진도가 줄었을 때만 다시 읽는 중으로 돌린다 (수동으로 다 읽음 처리한 책을 지킨다)
+  private void reopenIfLowered(int previousPage) {
+    if (currentPage >= previousPage) {
+      return;
+    }
+    reopenIfFinished();
   }
 
   // 다 읽은 책의 진도를 줄이면 다시 읽는 중으로 돌아간다

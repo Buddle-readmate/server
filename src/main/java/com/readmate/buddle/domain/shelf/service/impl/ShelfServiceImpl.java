@@ -2,6 +2,7 @@ package com.readmate.buddle.domain.shelf.service.impl;
 
 import com.readmate.buddle.domain.book.entity.Book;
 import com.readmate.buddle.domain.book.service.BookService;
+import com.readmate.buddle.domain.readinglog.repository.ReadingLogRepository;
 import com.readmate.buddle.domain.shelf.converter.ShelfConverter;
 import com.readmate.buddle.domain.shelf.dto.request.CreateShelfRequest;
 import com.readmate.buddle.domain.shelf.dto.request.UpdateShelfRequest;
@@ -34,6 +35,7 @@ public class ShelfServiceImpl implements ShelfService {
   private static final int MIN_TOTAL_PAGE = 1;
 
   private final UserBookRepository userBookRepository;
+  private final ReadingLogRepository readingLogRepository;
   private final BookService bookService;
 
   @Override
@@ -79,12 +81,15 @@ public class ShelfServiceImpl implements ShelfService {
   @Transactional
   public void deleteShelf(Long userId, Long userBookId) {
     UserBook userBook = getMyUserBook(userId, userBookId);
+    readingLogRepository.deleteAllByUserBook(userBook);
     userBookRepository.delete(userBook);
   }
 
+  // 독서기록이 책장을 참조하므로 독서기록을 먼저 지운다
   @Override
   @Transactional
   public void deleteAllByUser(Long userId) {
+    readingLogRepository.deleteAllByUserIdInBulk(userId);
     userBookRepository.deleteAllByUserIdInBulk(userId);
   }
 

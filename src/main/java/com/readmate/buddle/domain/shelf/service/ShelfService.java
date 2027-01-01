@@ -32,7 +32,7 @@ public interface ShelfService {
   // 다른 도메인(독서기록)이 쓸 내 책장 책 조회
   UserBook getMyUserBook(Long userId, Long userBookId);
 
-  // 회원 탈퇴 (기능 4): 그 회원의 책장을 모두 지운다
+  // 회원 탈퇴 (기능 4): 그 회원의 책장과 독서기록을 모두 지운다
   void deleteAllByUser(Long userId);
 
   // 방 참여 시 책장에 없는 책 자동 추가
