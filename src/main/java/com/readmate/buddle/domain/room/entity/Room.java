@@ -50,6 +50,7 @@ public class Room extends BaseEntity {
     @Column(name = "rooms_end", nullable = false)
     private boolean roomsEnd = false;
 
+    @Getter
     @Column(name = "daily_goal_page", nullable = false)
     private int dailyGoalPage;
 
