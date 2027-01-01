@@ -18,9 +18,6 @@ public class UserSettings extends BaseEntity {
   @Column(name = "user_id")
   private Long userId;
 
-  @Column(name = "spoiler_protection", nullable = false)
-  private boolean spoilerProtection;
-
   @Column(name = "notify_new_story", nullable = false)
   private boolean notifyNewStory;
 
@@ -29,12 +26,15 @@ public class UserSettings extends BaseEntity {
 
   private UserSettings(Long userId) {
     this.userId = userId;
-    this.spoilerProtection = true;
     this.notifyNewStory = true;
     this.notifyReply = true;
   }
 
   public static UserSettings createDefault(UserId userId) {
     return new UserSettings(userId.value());
+  }
+
+  public NotificationSettings toNotificationSettings() {
+    return new NotificationSettings(notifyNewStory, notifyReply);
   }
 }
