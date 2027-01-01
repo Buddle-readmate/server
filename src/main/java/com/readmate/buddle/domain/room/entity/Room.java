@@ -31,6 +31,7 @@ public class Room extends BaseEntity {
     @Column(name = "user_id")
     private Long userId;
 
+    @Getter
     @Column(name = "name", nullable = false, length = 20)
     private String name;
 
@@ -38,9 +39,11 @@ public class Room extends BaseEntity {
     @Column(name = "total_page", nullable = false)
     private int totalPage;
 
+    @Getter
     @Column(name = "invite_code", nullable = false, length = 20)
     private String inviteCode;
 
+    @Getter
     @Column(name = "password", nullable = false, length = 4)
     private String password;
 
@@ -89,6 +92,10 @@ public class Room extends BaseEntity {
 
     public boolean matchesPassword(String password) {
         return this.password.equals(password);
+    }
+
+    public boolean isOwner(Long userId) {
+        return this.userId != null && this.userId.equals(userId);
     }
 
     public boolean isEnded() {

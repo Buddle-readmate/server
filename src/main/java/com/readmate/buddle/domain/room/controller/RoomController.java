@@ -4,19 +4,17 @@ import com.readmate.buddle.domain.room.dto.request.CreateRoomRequest;
 import com.readmate.buddle.domain.room.dto.response.CreateRoomResponse;
 import com.readmate.buddle.domain.room.service.RoomService;
 import com.readmate.buddle.global.response.ApiResponse;
-import com.readmate.buddle.global.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import com.readmate.buddle.domain.user.entity.UserId;
 import com.readmate.buddle.global.security.resolver.LoginUser;
 import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
 import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
 
 @RestController
 @RequestMapping("/rooms")
@@ -53,5 +51,17 @@ public class RoomController {
                 roomService.joinRoom(userId.value(), request);
 
         return ApiResponse.success(HttpStatus.CREATED, response);
+    }
+
+    @Operation(summary = "교환독서방 설정 조회")
+    @GetMapping("/{roomId}/settings")
+    public ApiResponse<RoomSettingsResponse> getRoomSettings(
+            @LoginUser UserId userId,
+            @PathVariable Long roomId) {
+
+        RoomSettingsResponse response =
+                roomService.getRoomSettings(userId.value(), roomId);
+
+        return ApiResponse.success(HttpStatus.OK, response);
     }
 }
