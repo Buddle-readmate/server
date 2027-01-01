@@ -51,7 +51,7 @@ public class UserServiceImpl implements UserService {
   @Override
   @Transactional
   public void withdraw(UserId userId) {
-    User user = findUser(userId);
+    User user = findUserWithLock(userId);
     eventPublisher.publishEvent(new UserWithdrawnEvent(userId));
     userRepository.delete(user);
   }
@@ -78,6 +78,11 @@ public class UserServiceImpl implements UserService {
 
   private User findUser(UserId userId) {
     Optional<User> user = userRepository.findById(userId.value());
+    return user.orElseThrow(() -> new BusinessException(USER_NOT_FOUND));
+  }
+
+  private User findUserWithLock(UserId userId) {
+    Optional<User> user = userRepository.findWithLockById(userId.value());
     return user.orElseThrow(() -> new BusinessException(USER_NOT_FOUND));
   }
 }
