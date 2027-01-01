@@ -101,4 +101,11 @@ public class BookServiceImpl implements BookService {
       throw new BusinessException(BookErrorCode.BOOK_INVALID_ISBN);
     }
   }
+
+  @Override
+  public Book getBookById(Long bookId) {
+    return bookRepository.findById(bookId)
+            .orElseThrow(() ->
+                    new BusinessException(BookErrorCode.BOOK_NOT_FOUND));
+  }
 }
