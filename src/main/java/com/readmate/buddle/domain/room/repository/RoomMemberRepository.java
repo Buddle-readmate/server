@@ -14,9 +14,9 @@ public interface RoomMemberRepository extends JpaRepository<RoomMember, Long> {
     long countByRoomId(Long roomId);
 
     @Query("""
-        SELECT rm.userId
-        FROM RoomMember rm
-        WHERE rm.roomId = :roomId
-        """)
+            SELECT rm.userId
+            FROM RoomMember rm
+            WHERE rm.roomId = :roomId
+            """)
     List<Long> findUserIdsByRoomId(@Param("roomId") Long roomId);
 }

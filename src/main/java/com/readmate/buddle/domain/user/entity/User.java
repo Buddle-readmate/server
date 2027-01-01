@@ -18,6 +18,7 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import lombok.Getter;
 
 @Entity
 @Table(
@@ -41,9 +42,11 @@ public class User extends BaseEntity {
   @Column(name = "provider_id", nullable = false)
   private String providerId;
 
-  @Column(name = "nickname", length = Nickname.MAX_LENGTH)
+  @Getter
+  @Column(name = "nickname", length = 10)
   private String nickname;
 
+  @Getter
   @Enumerated(STRING)
   @JdbcTypeCode(SqlTypes.VARCHAR)
   @Column(name = "profile_image", length = 20)

@@ -17,6 +17,10 @@ import com.readmate.buddle.domain.user.entity.UserId;
 import com.readmate.buddle.global.security.resolver.LoginUser;
 import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
 import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomEndResponse;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/rooms")
@@ -53,5 +57,29 @@ public class RoomController {
                 roomService.joinRoom(userId.value(), request);
 
         return ApiResponse.success(HttpStatus.CREATED, response);
+    }
+
+    @Operation(summary = "교환독서방 설정 조회")
+    @GetMapping("/{roomId}/settings")
+    public ApiResponse<RoomSettingsResponse> getRoomSettings(
+            @LoginUser UserId userId,
+            @PathVariable Long roomId) {
+
+        RoomSettingsResponse response =
+                roomService.getRoomSettings(userId.value(), roomId);
+
+        return ApiResponse.success(HttpStatus.OK, response);
+    }
+
+    @Operation(summary = "교환독서방 종료")
+    @PatchMapping("/{roomId}/end")
+    public ApiResponse<RoomEndResponse> endRoom(
+            @LoginUser UserId userId,
+            @PathVariable Long roomId) {
+
+        RoomEndResponse response =
+                roomService.endRoom(userId.value(), roomId);
+
+        return ApiResponse.success(HttpStatus.OK, response);
     }
 }
