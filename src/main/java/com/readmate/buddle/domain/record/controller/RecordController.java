@@ -6,6 +6,7 @@ import com.readmate.buddle.domain.record.service.RecordService;
 import com.readmate.buddle.domain.user.entity.UserId;
 import com.readmate.buddle.global.response.ApiResponse;
 import com.readmate.buddle.global.security.resolver.LoginUser;
+import com.readmate.buddle.domain.record.dto.response.RecordListResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,5 +37,18 @@ public class RecordController {
         );
 
         return ApiResponse.success(HttpStatus.CREATED, response);
+    }
+
+    @Operation(summary = "생각 목록 조회")
+    @GetMapping
+    public ApiResponse<RecordListResponse> getRecordList(
+            @LoginUser UserId userId,
+            @PathVariable Long roomId,
+            @PathVariable Long storyId
+    ) {
+        RecordListResponse response =
+                recordService.getRecordList(userId.value(), roomId, storyId);
+
+        return ApiResponse.success(HttpStatus.OK, response);
     }
 }

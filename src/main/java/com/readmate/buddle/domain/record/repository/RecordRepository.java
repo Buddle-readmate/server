@@ -37,4 +37,7 @@ public interface RecordRepository extends JpaRepository<Record, Long> {
 
     // 해당 이야기에 사용자가 작성한 기록 존재 여부 확인
     boolean existsByStoryIdAndUserId(Long storyId, Long userId);
+
+    // 해당 이야기의 기록 목록 조회
+    List<Record> findAllByStoryIdOrderByCreatedAtAscIdAsc(Long storyId);
 }

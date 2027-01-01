@@ -38,6 +38,7 @@ public class Record extends BaseEntity {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
+    @Getter
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 
