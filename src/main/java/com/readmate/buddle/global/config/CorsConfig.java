@@ -12,7 +12,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class CorsConfig {
 
   private static final List<String> ALLOWED_METHODS =
-      List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS");
+      List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
   private static final List<String> ALLOWED_HEADERS = List.of("*");
   private static final String ALL_PATHS = "/**";
 
