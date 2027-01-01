@@ -17,7 +17,8 @@ public enum RoomErrorCode implements ErrorCode {
     ROOM_FULL(CONFLICT, "방의 최대 참여 인원을 초과했습니다."),
     ROOM_ALREADY_ENDED(CONFLICT, "종료된 교환독서방입니다."),
     ROOM_ALREADY_MEMBER(CONFLICT, "이미 참여 중인 교환독서방입니다."),
-    ROOM_MEMBER_KICKED(FORBIDDEN, "추방된 교환독서방에는 다시 참여할 수 없습니다.");
+    ROOM_MEMBER_KICKED(FORBIDDEN, "추방된 교환독서방에는 다시 참여할 수 없습니다."),
+    ROOM_BOOK_ACCESS_DENIED(FORBIDDEN, "해당 도서의 교환독서방에 참여할 수 없습니다.");
 
     private final HttpStatus status;
     private final String message;

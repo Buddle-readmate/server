@@ -16,6 +16,7 @@ import com.readmate.buddle.domain.room.exception.RoomErrorCode;
 import com.readmate.buddle.global.exception.BusinessException;
 import com.readmate.buddle.domain.shelf.service.ShelfService;
 import com.readmate.buddle.domain.book.service.BookService;
+import com.readmate.buddle.domain.book.entity.Book;
 
 import java.util.Locale;
 import java.util.List;
@@ -124,6 +125,16 @@ public class RoomService {
         if (roomMemberRepository.countByRoomId(roomId) >= MAX_ROOM_MEMBERS) {
             throw new BusinessException(
                     RoomErrorCode.ROOM_FULL);
+        }
+
+        // 방 생성자의 직접 등록 도서 공유 권한 검증
+        Book book = bookService.getBookById(room.getBookId());
+
+        if (book.isCustom()
+                && book.getRegisteredUserId() != null
+                && !book.getRegisteredUserId().equals(room.getUserId())) {
+            throw new BusinessException(
+                    RoomErrorCode.ROOM_BOOK_ACCESS_DENIED);
         }
 
         RoomMember roomMember = RoomMember.join(roomId, userId);

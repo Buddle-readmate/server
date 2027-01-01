@@ -27,6 +27,7 @@ public class Room extends BaseEntity {
     @Column(name = "book_id", nullable = false)
     private Long bookId;
 
+    @Getter
     @Column(name = "user_id")
     private Long userId;
 
