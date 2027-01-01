@@ -42,4 +42,7 @@ public interface UserBookRepository extends JpaRepository<UserBook, Long> {
   @Modifying(flushAutomatically = true)
   @Query("delete from UserBook userBook where userBook.userId = :userId")
   int deleteAllByUserIdInBulk(@Param("userId") Long userId);
+
+  // 교환독서방 멤버들의 독서 진도 일괄 조회
+  List<UserBook> findAllByUserIdInAndBookId(List<Long> userIds, Long bookId);
 }

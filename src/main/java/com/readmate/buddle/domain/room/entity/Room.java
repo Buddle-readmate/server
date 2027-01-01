@@ -6,6 +6,8 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.Getter;
 
+import java.util.List;
+
 @Entity
 @Table(
         name = "rooms",
@@ -21,15 +23,18 @@ public class Room extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Getter
     @Column(name = "book_id", nullable = false)
     private Long bookId;
 
+    @Getter
     @Column(name = "user_id")
     private Long userId;
 
     @Column(name = "name", nullable = false, length = 20)
     private String name;
 
+    @Getter
     @Column(name = "total_page", nullable = false)
     private int totalPage;
 
@@ -62,6 +67,8 @@ public class Room extends BaseEntity {
         this.dailyGoalPage = dailyGoalPage;
     }
 
+    private static final int FULL_PERCENT = 100;
+
     public static Room create(
             Long bookId,
             Long userId,
@@ -78,5 +85,36 @@ public class Room extends BaseEntity {
                 inviteCode,
                 password,
                 dailyGoalPage);
+    }
+
+    public boolean matchesPassword(String password) {
+        return this.password.equals(password);
+    }
+
+    public boolean isEnded() {
+        return this.roomsEnd;
+    }
+
+    public int calculateProgress(int currentPage) {
+        return (int) Math.min(
+                (long) currentPage * FULL_PERCENT / totalPage,
+                FULL_PERCENT
+        );
+    }
+
+    public int calculateRoomProgress(List<Integer> currentPages) {
+        if (currentPages.isEmpty()) {
+            return 0;
+        }
+
+        long totalCurrentPage = currentPages.stream()
+                .mapToLong(Integer::longValue)
+                .sum();
+
+        return (int) Math.min(
+                totalCurrentPage * FULL_PERCENT
+                        / ((long) currentPages.size() * totalPage),
+                FULL_PERCENT
+        );
     }
 }

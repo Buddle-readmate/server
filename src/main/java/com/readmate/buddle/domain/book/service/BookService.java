@@ -25,4 +25,7 @@ public interface BookService {
 
   // 회원 탈퇴: 그 회원이 직접 등록한 책은 남기고 등록자만 비운다
   void clearRegisteredUser(Long userId);
+
+  // 책 ID를 기준으로 책 조회
+  Book getBookById(Long bookId);
 }
