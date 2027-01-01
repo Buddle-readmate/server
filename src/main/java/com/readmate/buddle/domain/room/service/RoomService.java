@@ -6,6 +6,7 @@ import com.readmate.buddle.domain.room.dto.request.CreateRoomRequest;
 import com.readmate.buddle.domain.room.dto.request.JoinRoomRequest;
 import com.readmate.buddle.domain.room.dto.response.CreateRoomResponse;
 import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
+import com.readmate.buddle.domain.room.dto.response.RoomEndResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomMemberResponse;
 import com.readmate.buddle.domain.room.dto.response.RoomSettingsResponse;
 import com.readmate.buddle.domain.room.entity.Room;
@@ -169,6 +170,30 @@ public class RoomService {
                 room.getInviteCode(),
                 room.getPassword(),
                 members
+        );
+    }
+
+    // 교환독서방 종료
+    @Transactional
+    public RoomEndResponse endRoom(Long userId, Long roomId) {
+
+        Room room = roomRepository.findByIdForUpdate(roomId)
+                .orElseThrow(() ->
+                        new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
+
+        if (!room.isOwner(userId)) {
+            throw new BusinessException(RoomErrorCode.ROOM_ACCESS_DENIED);
+        }
+
+        if (room.isEnded()) {
+            throw new BusinessException(RoomErrorCode.ROOM_ALREADY_ENDED);
+        }
+
+        room.end();
+
+        return new RoomEndResponse(
+                room.getId(),
+                room.isEnded()
         );
     }
 

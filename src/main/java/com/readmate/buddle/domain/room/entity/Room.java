@@ -102,6 +102,10 @@ public class Room extends BaseEntity {
         return this.roomsEnd;
     }
 
+    public void end() {
+        this.roomsEnd = true;
+    }
+
     public int calculateProgress(int currentPage) {
         return (int) Math.min(
                 (long) currentPage * FULL_PERCENT / totalPage,
