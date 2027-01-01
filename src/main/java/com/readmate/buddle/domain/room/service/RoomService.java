@@ -15,6 +15,7 @@ import com.readmate.buddle.domain.room.dto.response.JoinRoomResponse;
 import com.readmate.buddle.domain.room.exception.RoomErrorCode;
 import com.readmate.buddle.global.exception.BusinessException;
 import com.readmate.buddle.domain.shelf.service.ShelfService;
+import com.readmate.buddle.domain.book.service.BookService;
 
 import java.util.Locale;
 import java.util.List;
@@ -27,6 +28,7 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final RoomMemberRepository roomMemberRepository;
     private final ShelfService shelfService;
+    private final BookService bookService;
 
     private static final String INVITE_CODE_CHARACTERS =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -41,6 +43,9 @@ public class RoomService {
     public CreateRoomResponse createRoom(
             Long userId,
             CreateRoomRequest request) {
+
+        // 방 생성자의 도서 선택 권한 검증
+        bookService.getSelectableBook(userId, request.bookId());
 
         String inviteCode = generateInviteCode();
 
