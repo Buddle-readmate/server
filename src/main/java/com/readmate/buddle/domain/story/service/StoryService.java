@@ -12,6 +12,8 @@ import com.readmate.buddle.domain.story.dto.response.CreateStoryResponse;
 import com.readmate.buddle.domain.story.dto.response.StoryListItemResponse;
 import com.readmate.buddle.domain.story.dto.response.StoryListResponse;
 import com.readmate.buddle.domain.story.dto.response.StoryParticipantResponse;
+import com.readmate.buddle.domain.story.dto.request.UpdateStoryRequest;
+import com.readmate.buddle.domain.story.dto.response.UpdateStoryResponse;
 import com.readmate.buddle.domain.story.entity.Story;
 import com.readmate.buddle.domain.story.exception.StoryErrorCode;
 import com.readmate.buddle.domain.story.repository.StoryRepository;
@@ -31,14 +33,14 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class StoryService {
 
+    private static final int MAX_DISPLAY_PARTICIPANTS = 2;
+
     private final StoryRepository storyRepository;
     private final RoomRepository roomRepository;
     private final RoomMemberRepository roomMemberRepository;
 
     private final RecordRepository recordRepository;
     private final UserRepository userRepository;
-
-    private static final int MAX_DISPLAY_PARTICIPANTS = 2;
 
     // 교환독서방 이야기 생성
     @Transactional
@@ -47,17 +49,7 @@ public class StoryService {
             Long roomId,
             CreateStoryRequest request
     ) {
-        Room room = roomRepository.findByIdForUpdate(roomId)
-                .orElseThrow(() ->
-                        new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
-
-        if (!roomMemberRepository.existsByRoomIdAndUserId(roomId, userId)) {
-            throw new BusinessException(RoomErrorCode.ROOM_NOT_MEMBER);
-        }
-
-        if (room.isEnded()) {
-            throw new BusinessException(RoomErrorCode.ROOM_ALREADY_ENDED);
-        }
+        Room room = getWritableRoom(userId, roomId);
 
         if (request.page() > room.getTotalPage()) {
             throw new BusinessException(StoryErrorCode.STORY_INVALID_PAGE);
@@ -144,6 +136,43 @@ public class StoryService {
         return new StoryListResponse(responses);
     }
 
+    // 교환독서방 이야기 수정
+    @Transactional
+    public UpdateStoryResponse updateStory(
+            Long userId,
+            Long roomId,
+            Long storyId,
+            UpdateStoryRequest request
+    ) {
+        Room room = getWritableRoom(userId, roomId);
+        Story story = getEditableStory(userId, roomId, storyId);
+
+        if (request.page() == null && request.question() == null) {
+            throw new BusinessException(StoryErrorCode.STORY_EMPTY_UPDATE);
+        }
+
+        if (request.page() != null && request.page() > room.getTotalPage()) {
+            throw new BusinessException(StoryErrorCode.STORY_INVALID_PAGE);
+        }
+
+        story.update(request.page(), request.question());
+
+        return new UpdateStoryResponse(
+                story.getId(),
+                story.getPage(),
+                story.getQuestion()
+        );
+    }
+
+    // 교환독서방 이야기 삭제
+    @Transactional
+    public void deleteStory(Long userId, Long roomId, Long storyId) {
+        getWritableRoom(userId, roomId);
+        Story story = getEditableStory(userId, roomId, storyId);
+
+        storyRepository.delete(story);
+    }
+
     // 이야기별 기록 집계 및 작성자 정보를 응답 DTO로 변환
     private StoryListItemResponse toStoryListItemResponse(
             Story story,
@@ -185,5 +214,37 @@ public class StoryService {
                 participantCount,
                 participants
         );
+    }
+
+    // 방의 쓰기 권한 및 종료 여부 검증
+    private Room getWritableRoom(Long userId, Long roomId) {
+        Room room = roomRepository.findByIdForUpdate(roomId)
+                .orElseThrow(() -> new BusinessException(RoomErrorCode.ROOM_NOT_FOUND));
+
+        if (!roomMemberRepository.existsByRoomIdAndUserId(roomId, userId)) {
+            throw new BusinessException(RoomErrorCode.ROOM_NOT_MEMBER);
+        }
+
+        if (room.isEnded()) {
+            throw new BusinessException(RoomErrorCode.ROOM_ALREADY_ENDED);
+        }
+
+        return room;
+    }
+
+    // 이야기 수정 및 삭제 가능 여부 검증
+    private Story getEditableStory(Long userId, Long roomId, Long storyId) {
+        Story story = storyRepository.findByIdAndRoomId(storyId, roomId)
+                .orElseThrow(() -> new BusinessException(StoryErrorCode.STORY_NOT_FOUND));
+
+        if (!story.isCreatedBy(userId)) {
+            throw new BusinessException(StoryErrorCode.STORY_ACCESS_DENIED);
+        }
+
+        if (recordRepository.existsByStoryId(storyId)) {
+            throw new BusinessException(StoryErrorCode.STORY_HAS_RECORDS);
+        }
+
+        return story;
     }
 }
